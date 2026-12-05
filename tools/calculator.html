@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic Equation Calculator - Made with AI</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f4f4f9;
+    }
+    .calculator {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: white;
+      padding: 24px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    input, select {
+      padding: 10px 12px;
+      font-size: 18px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 110px;
+      text-align: center;
+    }
+    select {
+      width: 75px;
+      cursor: pointer;
+      background-color: #f9f9fb;
+    }
+    .equals {
+      font-size: 22px;
+      font-weight: bold;
+      color: #555;
+    }
+    .result {
+      font-size: 22px;
+      font-weight: bold;
+      color: #0066cc;
+      min-width: 80px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <!-- I (Input 1) -->
+    <input type="number" id="input1" value="10" placeholder="0" step="any">
+
+    <!-- D (Dropdown) -->
+    <select id="operator">
+      <option value="add">+</option>
+      <option value="subtract">-</option>
+      <option value="multiply">×</option>
+      <option value="divide">÷</option>
+    </select>
+
+    <!-- I (Input 2) -->
+    <input type="number" id="input2" value="5" placeholder="0" step="any">
+
+    <!-- = Result -->
+    <span class="equals">=</span>
+    <span class="result" id="result">15</span>
+  </div>
+
+  <script>
+    const input1 = document.getElementById('input1');
+    const operator = document.getElementById('operator');
+    const input2 = document.getElementById('input2');
+    const resultDisplay = document.getElementById('result');
+
+    function calculate() {
+      const val1 = parseFloat(input1.value) || 0;
+      const val2 = parseFloat(input2.value) || 0;
+      const op = operator.value;
+      let total = 0;
+
+      switch (op) {
+        case 'add':
+          total = val1 + val2;
+          break;
+        case 'subtract':
+          total = val1 - val2;
+          break;
+        case 'multiply':
+          total = val1 * val2;
+          break;
+        case 'divide':
+          if (val2 === 0) {
+            resultDisplay.textContent = 'Error';
+            return;
+          }
+          total = val1 / val2;
+          break;
+      }
+
+      // Rounds to avoid floating-point issues (e.g., 0.1 + 0.2 = 0.30000000000000004)
+      resultDisplay.textContent = Number(total.toFixed(6));
+    }
+
+    // Trigger calculation whenever an input changes or a dropdown option is selected
+    input1.addEventListener('input', calculate);
+    input2.addEventListener('input', calculate);
+    operator.addEventListener('change', calculate);
+  </script>
+
+</body>
+</html>
