@@ -3,6 +3,9 @@ Hey! Welcome to the doodlecloud.xyz respository! This is my hub for sharing art,
 # who i am
 i'm just a dude who makes web content and codes. 
 that's it (lol)
+# the ai folder
+The AI folder is where you'll find entirely AI-generated projects, with ideas by me.
+These are not in anyway entirely made by me, just to let you know.
 # forking rules and more
 
 ////DO NOT COPY OR REDISTRIBUTE THIS FILE UNDER ANY CIRCUMSTANCES EXCEPT WHEN FORKING!///
