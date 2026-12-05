@@ -1,0 +1,2801 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flightforge — Visual SwiftUI Drag-and-Drop IDE (AI)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'SF Mono', 'Menlo', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0f172a',
+              panel: '#1e293b',
+              surface: '#0f172a',
+              border: '#334155',
+              teal: '#0093A4',
+              indigo: '#6366f1',
+              swift: '#F05138'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    /* Subtle Dotted Design Grid for App Lab Canvas */
+    .canvas-grid-light {
+      background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .canvas-grid-dark {
+      background-image: radial-gradient(rgba(248, 250, 252, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* iOS System Range Slider */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    /* 8-point App Lab Resize Handles */
+    .resize-handle {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: #ffffff;
+      border: 2px solid #0093A4;
+      border-radius: 2px;
+      z-index: 40;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+    }
+    .resize-handle:hover {
+      background: #0093A4;
+      transform: scale(1.2);
+    }
+    .handle-nw { top: -5px; left: -5px; cursor: nwse-resize; }
+    .handle-n  { top: -5px; left: calc(50% - 4.5px); cursor: ns-resize; }
+    .handle-ne { top: -5px; right: -5px; cursor: nesw-resize; }
+    .handle-e  { top: calc(50% - 4.5px); right: -5px; cursor: ew-resize; }
+    .handle-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
+    .handle-s  { bottom: -5px; left: calc(50% - 4.5px); cursor: ns-resize; }
+    .handle-sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+    .handle-w  { top: calc(50% - 4.5px); left: -5px; cursor: ew-resize; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- TOP STUDIO HEADER -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30">
+    <!-- Left: Brand + Project Name + Screen Switcher -->
+    <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#F05138] to-[#ff7b00] flex items-center justify-center shadow-md shadow-orange-500/20">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21.8 16.5c-.3-.4-1.2-1.4-2.6-2.4.8-2.3.5-5.3-1.4-7.9-1.6-2.2-3.9-3.5-6.1-4.1 1.4 1.6 2.3 3.6 2.3 5.7 0 .5-.1 1-.2 1.5-2.6-1.7-5.5-4.2-7.5-6.6.4 1.8 1.5 3.8 3.2 5.6-1.5-.8-3.1-1.9-4.5-3.2.5 2.1 2.1 4.3 4.4 6-1.4.3-2.9.2-4.4-.3 1.4 2.1 4.1 3.7 7.3 4.1-2.2 1.3-4.9 1.8-7.6 1.3 2.5 2 5.8 3.2 9.3 3.2 4.6 0 8.5-2.1 10.6-5.2.6.5 1.1 1.1 1.4 1.7.3.6.7.6.9.1.2-.5 0-1.6-.6-2.5z"/>
+          </svg>
+        </div>
+        <div class="hidden xl:block">
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">Flightforge</h1>
+          <span class="text-[10px] font-medium text-[#0093A4]">SwiftUI App Lab IDE made with AI</span>
+        </div>
+      </div>
+
+      <!-- Editable Project Name + Dirty Indicator + .ffpr File Controls -->
+      <div class="hidden md:flex items-center gap-1 bg-slate-950/90 border border-slate-800 rounded-lg px-2 py-1">
+        <span id="project-dirty-dot" title="All changes saved" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <input id="project-name-input"
+               type="text"
+               value="MyFlightforgeApp"
+               aria-label="Project Name"
+               title="Project Name (.ffpr filename)"
+               oninput="updateProjectName(this.value)"
+               class="w-28 lg:w-32 bg-transparent text-xs font-mono font-medium text-slate-100 focus:text-white outline-none truncate" />
+        <span class="text-[10px] font-mono text-slate-500">.ffpr</span>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="newProject()" title="New Flightforge Project" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-[11px] font-semibold transition">
+          New
+        </button>
+        <button onclick="triggerOpenFfpr()" title="Open .ffpr Project File" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-semibold transition">
+          Open .ffpr
+        </button>
+        <button onclick="saveFfprFile()" title="Save .ffpr Project File" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[#00b4c8] text-[11px] font-semibold transition">
+          Save .ffpr
+        </button>
+        <input id="ffpr-file-input" type="file" accept=".ffpr,.json,application/json" onchange="handleFfprFileSelected(event)" class="hidden" />
+      </div>
+
+      <div class="h-6 w-[1px] bg-slate-800 hidden sm:block"></div>
+
+      <!-- Code.org Style Screen Switcher + Max 5 Screens Counter -->
+      <div class="flex items-center gap-1.5 shrink-0">
+    </div>
+
+    <!-- Right: App Accent Color, Canvas Helpers & Copy Code -->
+    <div class="flex items-center gap-1.5">
+      <!-- App Accent Color Quick Picker -->
+      <div class="relative flex items-center" id="accent-picker-wrapper">
+        <button onclick="toggleAccentPopover(event)" id="btn-accent-picker" title="App Accent Color" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+          <span id="header-accent-swatch" class="w-3 h-3 rounded-full border border-white/40 shadow-xs" style="background-color: #007AFF;"></span>
+          <span class="hidden xl:inline">Accent</span>
+        </button>
+        <div id="accent-popover" class="hidden absolute right-0 top-11 w-64 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3.5 z-50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">App Accent Color</span>
+            <span id="popover-accent-hex" class="text-[11px] font-mono text-slate-400">#007AFF</span>
+          </div>
+          <div id="header-accent-swatches" class="grid grid-cols-5 gap-2 mb-3">
+            <!-- Populated dynamically -->
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-800">
+            <input type="color" id="header-accent-color-input" value="#007AFF" oninput="setAppAccentColor(this.value)" class="w-8 h-8 rounded-lg cursor-pointer bg-slate-950 border border-slate-700 p-0.5 shrink-0" />
+            <input type="text" id="header-accent-hex-input" value="#007AFF" onchange="setAppAccentColor(this.value)" class="flex-1 bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700 uppercase" />
+          </div>
+        </div>
+      </div>
+
+      <button onclick="toggleBottomMenuBar()" id="btn-toggle-menubar" title="Toggle 5-Screen Bottom Menu Bar (TabView)" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M9 15v5M15 15v5"/>
+        </svg>
+        <span id="header-menubar-label">Menu Bar: Off</span>
+      </button>
+
+      <button onclick="toggleSnapGrid()" id="btn-snap" title="Toggle Snap-to-Grid & Alignment Guides" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-[#0093A4]/60 text-[#00b4c8] text-xs font-medium transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"/>
+        </svg>
+        <span>Snap</span>
+      </button>
+
+      <button onclick="toggleDeviceTheme()" id="btn-theme" title="Toggle iOS Light / Dark Mode" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition">
+        <span id="theme-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-amber-300 border border-slate-600"></span>
+        <span id="theme-label" class="hidden sm:inline">Light</span>
+      </button>
+
+      <button onclick="undo()" id="btn-undo" title="Undo (Ctrl+Z)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 disabled:opacity-40 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+        </svg>
+      </button>
+
+      <button onclick="clearCurrentScreen()" title="Clear current screen" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-950/60 hover:text-red-400 hover:border-red-900/60 border border-slate-700 text-slate-300 text-xs font-medium transition">
+        Clear
+      </button>
+
+      <button onclick="copySwiftCode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm shadow-indigo-500/25 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+        <span id="header-copy-label">Copy Swift</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE PANE SWITCHER (< lg) -->
+  <div class="lg:hidden flex bg-slate-900 border-b border-slate-800 text-xs font-semibold shrink-0">
+    <button onclick="switchMobilePane('toolbox')" id="mob-tab-toolbox" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400">Design Toolbox</button>
+    <button onclick="switchMobilePane('canvas')" id="mob-tab-canvas" class="flex-1 py-2.5 text-center border-b-2 border-[#0093A4] text-white">iPhone Screen</button>
+    <button onclick="switchMobilePane('workspace')" id="mob-tab-workspace" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-400">Properties &amp; Code</button>
+  </div>
+
+  <!-- MAIN 3-PANE WORKSPACE -->
+  <main class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT PANE: CODE.ORG APP LAB DESIGN TOOLBOX -->
+    <aside id="pane-toolbox" class="w-full lg:w-72 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 overflow-hidden hidden lg:flex">
+      <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Design Toolbox</span>
+        <span class="text-[11px] text-slate-400">Drag onto screen</span>
+      </div>
+
+      <div id="toolbox-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-2.5 content-start">
+        <!-- Populated dynamically with Code.org App Lab-style draggable cards -->
+      </div>
+
+      <div class="p-3 border-t border-slate-800 bg-slate-950/50 text-[11px] text-slate-400 leading-relaxed">
+        <strong class="text-slate-200">Tip:</strong> Drag any element onto the iPhone screen, resize via its 8 handles, or use <kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300">Arrow Keys</kbd> to nudge.
+      </div>
+    </aside>
+
+    <!-- CENTER PANE: FREE-FORM 2D IPHONE SIMULATOR CANVAS -->
+    <section id="pane-canvas" class="flex-1 bg-[#0b1120] relative flex flex-col items-center justify-center overflow-hidden p-2 sm:p-4">
+
+      <!-- Floating Live Coordinates / Status Pill -->
+      <div class="mb-2 flex items-center gap-2 z-20 shrink-0">
+        <span id="status-mode-pill" class="px-3 py-1 rounded-full text-[11px] font-semibold bg-[#0093A4]/15 text-[#00b4c8] border border-[#0093A4]/40">
+          Design Mode • 390 × 844 pt
+        </span>
+        <span id="live-coords-pill" class="hidden px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-800 text-amber-300 border border-slate-700 shadow">
+          x: 0, y: 0, w: 0, h: 0
+        </span>
+      </div>
+
+      <!-- SCALED IPHONE 16 PRO CHASSIS WRAPPER -->
+      <div id="iphone-scale-container" class="relative flex items-center justify-center flex-1 w-full overflow-hidden">
+        <div id="iphone-chassis" style="width: 414px; height: 868px; transform-origin: center center;" class="rounded-[56px] bg-gradient-to-b from-slate-700 via-slate-800 to-slate-700 p-[3px] shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] shrink-0">
+          <div class="w-full h-full rounded-[53px] bg-black p-[9px] flex flex-col">
+
+            <!-- EXACT 390 x 844 LOGICAL PT IPHONE SCREEN -->
+            <div id="iphone-screen"
+                 style="width: 390px; height: 844px;"
+                 ondragover="handleScreenDragOver(event)"
+                 ondragleave="handleScreenDragLeave(event)"
+                 ondrop="handleScreenDrop(event)"
+                 onpointerdown="handleScreenPointerDown(event)"
+                 class="relative overflow-hidden rounded-[44px] bg-[#F8FAFC] text-slate-900 transition-colors duration-150">
+
+              <!-- iOS Status Bar & Dynamic Island (Non-interactive overlay at top) -->
+              <div class="h-[48px] px-7 pt-2 flex items-center justify-between pointer-events-none relative z-30">
+                <span class="text-[14px] font-semibold tracking-tight">9:41</span>
+                <div class="w-[116px] h-[30px] bg-black rounded-full flex items-center justify-end px-3">
+                  <div class="w-2.5 h-2.5 rounded-full bg-[#1a1a2e] border border-zinc-800"></div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2 20h2V10H2v10zm4 0h2V7H6v13zm4 0h2V4h-2v16zm4 0h2V1h-2v19z"/></svg>
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+                  <div class="w-5 h-2.5 rounded-[3px] border border-current p-[1px] flex items-center">
+                    <div class="w-full h-full bg-current rounded-[1px]"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FREE-FORM 2D CANVAS LAYER (Full 390x844 coordinate space) -->
+              <div id="canvas-elements-layer" class="absolute inset-0 z-10">
+                <!-- Free-form positioned SwiftUI elements render here -->
+              </div>
+
+              <!-- INTEGRATED SHARED BOTTOM MENU BAR (TAB BAR - UP TO 5 SCREENS) -->
+              <div id="shared-bottom-menubar" class="hidden absolute bottom-0 left-0 right-0 h-[82px] pb-[20px] px-1.5 border-t backdrop-blur-md z-30 flex items-center justify-around transition-colors">
+                <!-- Populated dynamically with up to 5 screen tabs -->
+              </div>
+
+              <!-- EMPTY CANVAS HELPER OVERLAY -->
+              <div id="empty-canvas-hint" class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center pointer-events-none z-0">
+                <div class="w-14 h-14 rounded-2xl bg-[#0093A4]/10 border border-[#0093A4]/30 text-[#0093A4] flex items-center justify-center mb-3">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-semibold opacity-75">Flightforge Blank Screen</p>
+                <p class="text-xs opacity-55 mt-1 max-w-[220px]">Drag buttons, labels, text inputs, nav bars, and controls from the toolbox onto this screen.</p>
+              </div>
+
+              <!-- SMART ALIGNMENT SNAP GUIDES OVERLAY -->
+              <div id="snap-guides-layer" class="absolute inset-0 pointer-events-none z-40"></div>
+
+              <!-- LIVE RUN MODE IOS ALERT DIALOG -->
+              <div id="ios-alert-modal" class="hidden absolute inset-0 bg-black/40 backdrop-blur-[2px] z-50 flex items-center justify-center p-6">
+                <div class="w-[270px] rounded-2xl bg-white/95 dark:bg-zinc-800/95 text-center shadow-2xl overflow-hidden border border-slate-200/60 dark:border-zinc-700">
+                  <div class="p-4">
+                    <h4 id="ios-alert-title" class="text-[16px] font-semibold text-zinc-900 dark:text-white">Alert</h4>
+                    <p id="ios-alert-msg" class="text-xs text-zinc-600 dark:text-zinc-300 mt-1">Action triggered!</p>
+                  </div>
+                  <button onclick="dismissIosAlert()" class="w-full py-2.5 text-[15px] font-semibold text-[#0A84FF] border-t border-zinc-200 dark:border-zinc-700 active:bg-zinc-100">
+                    OK
+                  </button>
+                </div>
+              </div>
+
+              <!-- Home Indicator -->
+              <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-32 h-1 rounded-full bg-current opacity-30 pointer-events-none z-30"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: TABBED WORKSPACE (PROPERTIES & SWIFT CODE) -->
+    <aside id="pane-workspace" class="w-full lg:w-[370px] bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 overflow-hidden hidden lg:flex">
+      <!-- Top Workspace Tabs -->
+      <div class="p-2 border-b border-slate-800 flex items-center gap-1.5 bg-slate-950/60 shrink-0">
+        <button onclick="setRightTab('properties')" id="tab-properties" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#0093A4] text-white shadow-sm transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+          <span>Properties</span>
+        </button>
+        <button onclick="setRightTab('code')" id="tab-code" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+          <svg class="w-3.5 h-3.5 text-[#F05138]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+          </svg>
+          <span>Swift Code</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: PROPERTIES INSPECTOR (Code.org App Lab style) -->
+      <div id="panel-properties" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- TAB 2: LIVE SWIFTUI CODE (ContentView.swift) -->
+      <div id="panel-code" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="px-3.5 py-2 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#F05138]"></span>
+            <span class="text-xs font-mono text-slate-300">ContentView.swift</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="downloadSwiftFile()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium border border-slate-700 transition">
+              Download
+            </button>
+            <button onclick="copySwiftCode()" class="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">
+              Copy Code
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-auto bg-[#090d16] p-3.5 select-text">
+          <pre id="swift-code-output" class="font-mono text-[12px] leading-relaxed text-slate-200 whitespace-pre overflow-x-auto"></pre>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-800 text-white border border-slate-700 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-200 translate-y-2">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TOOLBOX DEFINITIONS, ACCENT PRESETS & SF SYMBOLS
+    // =========================================================================
+    const CANVAS_W = 390;
+    const CANVAS_H = 844;
+    const MAX_SCREENS = 5;
+
+    const ACCENT_PRESETS = [
+      { name: 'System Blue', hex: '#007AFF' },
+      { name: 'Indigo', hex: '#5856D6' },
+      { name: 'Purple', hex: '#AF52DE' },
+      { name: 'Pink', hex: '#FF2D55' },
+      { name: 'Red', hex: '#FF3B30' },
+      { name: 'Orange', hex: '#FF9500' },
+      { name: 'Amber', hex: '#FFCC00' },
+      { name: 'Green', hex: '#34C759' },
+      { name: 'Teal', hex: '#30B0C7' },
+      { name: 'Cyan', hex: '#32ADE6' }
+    ];
+
+    const SF_SYMBOLS = {
+      'house.fill': '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>',
+      'magnifyingglass': '<path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>',
+      'star.fill': '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+      'person.fill': '<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>',
+      'gearshape.fill': '<path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>',
+      'map.fill': '<path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/>',
+      'heart.fill': '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>',
+      'bell.fill': '<path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+      'bookmark.fill': '<path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>',
+      'sparkles': '<path d="M19 3l-1.25 2.75L15 7l2.75 1.25L19 11l1.25-2.75L23 7l-2.75-1.25L19 3zm-8.5 3L8 11.5 2.5 14 8 16.5 10.5 22l2.5-5.5 5.5-2.5-5.5-2.5L10.5 6z"/>',
+      'person.circle.fill': '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>',
+      'plus.circle.fill': '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/>',
+      'bolt.fill': '<path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/>',
+      'camera.fill': '<path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>'
+    };
+
+    const DEFAULT_TAB_PRESETS = [
+      { title: 'Home', icon: 'house.fill' },
+      { title: 'Search', icon: 'magnifyingglass' },
+      { title: 'Favorites', icon: 'star.fill' },
+      { title: 'Profile', icon: 'person.fill' },
+      { title: 'Settings', icon: 'gearshape.fill' }
+    ];
+
+    const TOOLBOX_ITEMS = [
+      {
+        type: 'button',
+        label: 'Button',
+        prefix: 'button',
+        defaultW: 160,
+        defaultH: 48,
+        icon: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h8"/>',
+        defaults: {
+          text: 'Button',
+          textColor: '#FFFFFF',
+          useAppAccent: true,
+          bgColor: '#007AFF',
+          fontSize: 16,
+          fontWeight: 'semibold',
+          textAlign: 'center',
+          cornerRadius: 12,
+          borderWidth: 0,
+          borderColor: '#007AFF',
+          actionType: 'none', // none, screen, alert, increment
+          targetScreen: 'screen1',
+          alertTitle: 'Alert',
+          alertMessage: 'Button clicked!'
+        }
+      },
+      {
+        type: 'textfield',
+        label: 'Text Input',
+        prefix: 'textInput',
+        defaultW: 240,
+        defaultH: 44,
+        icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9v6"/>',
+        defaults: {
+          placeholder: 'Type here...',
+          textColor: '#0F172A',
+          bgColor: '#FFFFFF',
+          fontSize: 15,
+          fontWeight: 'regular',
+          textAlign: 'left',
+          cornerRadius: 10,
+          borderWidth: 1,
+          borderColor: '#CBD5E1',
+          isSecure: false
+        }
+      },
+      {
+        type: 'label',
+        label: 'Label',
+        prefix: 'label',
+        defaultW: 200,
+        defaultH: 36,
+        icon: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+        defaults: {
+          text: 'Text Label',
+          textColor: '#0F172A',
+          useAppAccent: false,
+          bgColor: 'transparent',
+          fontSize: 18,
+          fontWeight: 'semibold',
+          textAlign: 'left',
+          cornerRadius: 4,
+          borderWidth: 0,
+          borderColor: '#CBD5E1'
+        }
+      },
+      {
+        type: 'picker',
+        label: 'Dropdown',
+        prefix: 'dropdown',
+        defaultW: 220,
+        defaultH: 42,
+        icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 10l-3 4-3-4"/>',
+        defaults: {
+          options: 'Option 1, Option 2, Option 3',
+          selectedIndex: 0,
+          textColor: '#0F172A',
+          bgColor: '#FFFFFF',
+          fontSize: 14,
+          fontWeight: 'medium',
+          textAlign: 'left',
+          cornerRadius: 10,
+          borderWidth: 1,
+          borderColor: '#CBD5E1'
+        }
+      },
+      {
+        type: 'toggle',
+        label: 'Toggle',
+        prefix: 'toggle',
+        defaultW: 220,
+        defaultH: 44,
+        icon: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3" fill="currentColor"/>',
+        defaults: {
+          text: 'Enable Feature',
+          isOn: true,
+          textColor: '#0F172A',
+          bgColor: '#FFFFFF',
+          useAppAccent: true,
+          accentColor: '#007AFF',
+          fontSize: 15,
+          fontWeight: 'regular',
+          textAlign: 'left',
+          cornerRadius: 12,
+          borderWidth: 1,
+          borderColor: '#E2E8F0'
+        }
+      },
+      {
+        type: 'slider',
+        label: 'Slider',
+        prefix: 'slider',
+        defaultW: 240,
+        defaultH: 44,
+        icon: '<path d="M3 12h18"/><circle cx="10" cy="12" r="3" fill="currentColor"/>',
+        defaults: {
+          value: 50,
+          min: 0,
+          max: 100,
+          useAppAccent: true,
+          accentColor: '#007AFF',
+          bgColor: 'transparent',
+          cornerRadius: 8,
+          borderWidth: 0,
+          borderColor: '#CBD5E1'
+        }
+      },
+      {
+        type: 'image',
+        label: 'Image / Icon',
+        prefix: 'image',
+        defaultW: 72,
+        defaultH: 72,
+        icon: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+        defaults: {
+          symbol: 'star.fill',
+          useAppAccent: true,
+          textColor: '#007AFF',
+          bgColor: 'transparent',
+          cornerRadius: 12,
+          borderWidth: 0,
+          borderColor: '#CBD5E1'
+        }
+      },
+      {
+        type: 'navbar',
+        label: 'Nav Bar',
+        prefix: 'navBar',
+        defaultW: 390,
+        defaultH: 52,
+        icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/>',
+        defaults: {
+          text: 'Screen Title',
+          trailingSymbol: 'plus.circle.fill',
+          textColor: '#0F172A',
+          bgColor: '#FFFFFF',
+          useAppAccent: true,
+          accentColor: '#007AFF',
+          fontSize: 17,
+          fontWeight: 'semibold',
+          textAlign: 'center',
+          cornerRadius: 0,
+          borderWidth: 1,
+          borderColor: '#E2E8F0',
+          actionType: 'none',
+          targetScreen: 'screen1',
+          alertTitle: 'Nav Action',
+          alertMessage: 'Toolbar item tapped!'
+        }
+      },
+      {
+        type: 'tabbar',
+        label: 'Menu Bar (Tabs)',
+        prefix: 'menuBar',
+        defaultW: 390,
+        defaultH: 64,
+        icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 15h20M9 15v5M15 15v5"/>',
+        defaults: {}
+      },
+      {
+        type: 'card',
+        label: 'Card / Box',
+        prefix: 'card',
+        defaultW: 320,
+        defaultH: 140,
+        icon: '<rect x="3" y="4" width="18" height="16" rx="4"/>',
+        defaults: {
+          text: '',
+          textColor: '#0F172A',
+          bgColor: '#FFFFFF',
+          fontSize: 15,
+          fontWeight: 'regular',
+          textAlign: 'left',
+          cornerRadius: 16,
+          borderWidth: 1,
+          borderColor: '#E2E8F0'
+        }
+      },
+      {
+        type: 'divider',
+        label: 'Divider',
+        prefix: 'divider',
+        defaultW: 320,
+        defaultH: 12,
+        icon: '<path d="M3 12h18"/>',
+        defaults: {
+          bgColor: '#CBD5E1',
+          borderWidth: 0,
+          borderColor: '#CBD5E1',
+          cornerRadius: 0
+        }
+      },
+      {
+        type: 'progress',
+        label: 'Progress Bar',
+        prefix: 'progress',
+        defaultW: 240,
+        defaultH: 24,
+        icon: '<rect x="3" y="9" width="18" height="6" rx="3"/><path d="M3 12h11" stroke-width="3"/>',
+        defaults: {
+          value: 0.65,
+          useAppAccent: true,
+          accentColor: '#007AFF',
+          bgColor: '#E2E8F0',
+          cornerRadius: 999,
+          borderWidth: 0,
+          borderColor: '#CBD5E1'
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE (STARTS WITH BLANK screen1 — MAX 5 SCREENS + ACCENT)
+    // =========================================================================
+    const FFPR_SCHEMA_VERSION = 1;
+
+    let appState = {
+      projectName: 'MyFlightforgeApp',
+      isDirty: false,
+      mode: 'design', // 'design' | 'run'
+      deviceTheme: 'light', // 'light' | 'dark'
+      rightTab: 'properties', // 'properties' | 'code'
+      snapToGrid: true,
+      appAccentColor: '#007AFF',
+      showBottomMenuBar: false,
+      currentScreenId: 'screen1',
+      selectedElementId: null,
+      screens: [
+        {
+          id: 'screen1',
+          name: 'screen1',
+          tabTitle: 'Home',
+          tabIcon: 'house.fill',
+          bgColor: '#F8FAFC',
+          elements: []
+        }
+      ],
+      history: [],
+      // Runtime simulation state
+      runState: {
+        activeScreenId: 'screen1',
+        activeTabIdx: 0,
+        counter: 0,
+        inputs: {},
+        toggles: {},
+        sliders: {},
+        pickers: {}
+      }
+    };
+
+    function markDirty(dirty = true) {
+      appState.isDirty = Boolean(dirty);
+      const dot = document.getElementById('project-dirty-dot');
+      if (dot) {
+        if (appState.isDirty) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          dot.title = 'Unsaved changes in Flightforge project';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          dot.title = 'All changes saved';
+        }
+      }
+    }
+
+    function syncProjectNameInput() {
+      const inp = document.getElementById('project-name-input');
+      if (inp && inp.value !== appState.projectName) {
+        inp.value = appState.projectName;
+      }
+    }
+
+    function sanitizeProjectFilename(rawName) {
+      const base = String(rawName || 'MyFlightforgeApp')
+        .trim()
+        .replace(/\.ffpr$/i, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return base || 'MyFlightforgeApp';
+    }
+
+    function updateProjectName(val) {
+      appState.projectName = String(val || '').slice(0, 64);
+      markDirty(true);
+      renderSwiftCode();
+    }
+
+    // =========================================================================
+    // 2B. .FFPR PROJECT FILE SERIALIZATION, LOADING & NEW PROJECT WORKFLOW
+    // =========================================================================
+    function serializeProjectToFfpr() {
+      const safeName = sanitizeProjectFilename(appState.projectName);
+      return JSON.stringify({
+        format: 'flightforge.project',
+        schemaVersion: FFPR_SCHEMA_VERSION,
+        savedAt: new Date().toISOString(),
+        appName: safeName,
+        accentColor: appState.appAccentColor,
+        menuBarEnabled: appState.showBottomMenuBar,
+        activeScreenId: appState.currentScreenId,
+        settings: {
+          deviceTheme: appState.deviceTheme,
+          snapToGrid: appState.snapToGrid
+        },
+        screens: appState.screens.slice(0, MAX_SCREENS).map((scr, idx) => ({
+          id: scr.id,
+          name: scr.name || scr.id,
+          tabTitle: scr.tabTitle || DEFAULT_TAB_PRESETS[idx % DEFAULT_TAB_PRESETS.length].title,
+          tabIcon: scr.tabIcon || DEFAULT_TAB_PRESETS[idx % DEFAULT_TAB_PRESETS.length].icon,
+          bgColor: scr.bgColor || (appState.deviceTheme === 'dark' ? '#000000' : '#F8FAFC'),
+          elements: Array.isArray(scr.elements) ? scr.elements : []
+        }))
+      }, null, 2);
+    }
+
+    function saveFfprFile() {
+      try {
+        const safeName = sanitizeProjectFilename(appState.projectName);
+        appState.projectName = safeName;
+        syncProjectNameInput();
+
+        const jsonContent = serializeProjectToFfpr();
+        const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${safeName}.ffpr`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        markDirty(false);
+        showToast(`Saved ${safeName}.ffpr`);
+      } catch (err) {
+        showToast('Could not export .ffpr file');
+      }
+    }
+
+    function triggerOpenFfpr() {
+      const input = document.getElementById('ffpr-file-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function validateAndNormalizeFfprData(rawData, fallbackFilename) {
+      if (!rawData || typeof rawData !== 'object') {
+        throw new Error('Project file must be a JSON object.');
+      }
+      if (!Array.isArray(rawData.screens) || rawData.screens.length === 0) {
+        throw new Error('Missing or empty "screens" array in .ffpr file.');
+      }
+
+      const rawScreens = rawData.screens.slice(0, MAX_SCREENS);
+      const usedIds = new Set();
+
+      const normalizedScreens = rawScreens.map((scr, i) => {
+        if (!scr || typeof scr !== 'object') {
+          throw new Error(`Screen #${i + 1} is invalid.`);
+        }
+        let baseId = String(scr.id || scr.name || `screen${i + 1}`).trim().replace(/[^a-zA-Z0-9_]/g, '') || `screen${i + 1}`;
+        let uniqueId = baseId;
+        let suffix = 2;
+        while (usedIds.has(uniqueId)) {
+          uniqueId = `${baseId}_${suffix++}`;
+        }
+        usedIds.add(uniqueId);
+
+        const preset = DEFAULT_TAB_PRESETS[i % DEFAULT_TAB_PRESETS.length];
+        const elements = Array.isArray(scr.elements) ? scr.elements.filter(el => el && typeof el === 'object' && typeof el.type === 'string').map((el, elIdx) => {
+          const meta = TOOLBOX_ITEMS.find(t => t.type === el.type) || TOOLBOX_ITEMS[0];
+          const w = Number.isFinite(Number(el.w)) ? Math.max(20, Math.min(CANVAS_W, Number(el.w))) : meta.defaultW;
+          const h = Number.isFinite(Number(el.h)) ? Math.max(8, Math.min(CANVAS_H, Number(el.h))) : meta.defaultH;
+          const x = Number.isFinite(Number(el.x)) ? Math.max(0, Math.min(CANVAS_W - w, Number(el.x))) : 40;
+          const y = Number.isFinite(Number(el.y)) ? Math.max(44, Math.min(CANVAS_H - h, Number(el.y))) : 100 + elIdx * 20;
+          return {
+            id: String(el.id || `${meta.prefix}${elIdx + 1}`).replace(/[^a-zA-Z0-9_]/g, '') || `${meta.prefix}${elIdx + 1}`,
+            type: el.type,
+            x: Math.round(x),
+            y: Math.round(y),
+            w: Math.round(w),
+            h: Math.round(h),
+            props: Object.assign({}, meta.defaults, el.props && typeof el.props === 'object' ? el.props : {})
+          };
+        }) : [];
+
+        return {
+          id: uniqueId,
+          name: String(scr.name || uniqueId),
+          tabTitle: String(scr.tabTitle || preset.title),
+          tabIcon: SF_SYMBOLS[scr.tabIcon] ? scr.tabIcon : preset.icon,
+          bgColor: typeof scr.bgColor === 'string' && scr.bgColor.trim() ? scr.bgColor.trim() : '#F8FAFC',
+          elements
+        };
+      });
+
+      const rawAccent = typeof rawData.accentColor === 'string' && /^#[0-9A-Fa-f]{6}$/.test(rawData.accentColor.trim())
+        ? rawData.accentColor.trim().toUpperCase()
+        : '#007AFF';
+
+      const desiredActiveId = typeof rawData.activeScreenId === 'string' ? rawData.activeScreenId : normalizedScreens[0].id;
+      const activeScreenId = normalizedScreens.some(s => s.id === desiredActiveId)
+        ? desiredActiveId
+        : normalizedScreens[0].id;
+
+      const projectTitle = sanitizeProjectFilename(
+        rawData.appName || rawData.projectName || fallbackFilename || 'MyFlightforgeApp'
+      );
+
+      return {
+        projectName: projectTitle,
+        appAccentColor: rawAccent,
+        showBottomMenuBar: Boolean(rawData.menuBarEnabled ?? rawData.showBottomMenuBar),
+        currentScreenId: activeScreenId,
+        deviceTheme: rawData.settings?.deviceTheme === 'dark' ? 'dark' : 'light',
+        snapToGrid: rawData.settings?.snapToGrid !== undefined ? Boolean(rawData.settings.snapToGrid) : true,
+        screens: normalizedScreens,
+        wasCapped: rawData.screens.length > MAX_SCREENS
+      };
+    }
+
+    function handleFfprFileSelected(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = String(e.target?.result || '');
+          const parsed = JSON.parse(text);
+          const fallbackName = file.name.replace(/\.ffpr$/i, '').replace(/\.json$/i, '');
+          const loaded = validateAndNormalizeFfprData(parsed, fallbackName);
+
+          appState.projectName = loaded.projectName;
+          appState.appAccentColor = loaded.appAccentColor;
+          appState.showBottomMenuBar = loaded.showBottomMenuBar;
+          appState.currentScreenId = loaded.currentScreenId;
+          appState.deviceTheme = loaded.deviceTheme;
+          appState.snapToGrid = loaded.snapToGrid;
+          appState.screens = loaded.screens;
+          appState.selectedElementId = null;
+          appState.mode = 'design'; 
+          appState.runState.activeScreenId = loaded.currentScreenId;
+          appState.runState.activeTabIdx = 0;
+
+          // Sync accent color header controls & theme indicator
+          setAppAccentColor(loaded.appAccentColor);
+          const dot = document.getElementById('theme-indicator-dot');
+          const label = document.getElementById('theme-label');
+          if (dot && label) {
+            if (appState.deviceTheme === 'dark') {
+              dot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 border border-slate-600';
+              label.textContent = 'Dark';
+            } else {
+              dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 border border-slate-600';
+              label.textContent = 'Light';
+            }
+          }
+
+          syncProjectNameInput();
+          appState.history = [];
+          saveHistory();
+          markDirty(false);
+          renderAll();
+          fitIphoneToViewport();
+
+          if (loaded.wasCapped) {
+            showToast(`Loaded ${loaded.projectName}.ffpr (capped at 5 screens)`);
+          } else {
+            showToast(`Loaded ${loaded.projectName}.ffpr`);
+          }
+        } catch (err) {
+          showToast(`Invalid .ffpr file: ${err.message || 'Parse error'}`);
+        }
+      };
+      reader.onerror = () => {
+        showToast('Failed to read selected .ffpr file');
+      };
+      reader.readAsText(file);
+    }
+
+    function newProject() {
+      if (appState.isDirty) {
+        const hasAnyContent = appState.screens.some(s => s.elements.length > 0) || appState.screens.length > 1;
+        if (hasAnyContent) {
+          showToast('Resetting Flightforge project to blank screen1...');
+        }
+      }
+      appState.projectName = 'MyFlightforgeApp';
+      appState.mode = 'design';
+      appState.deviceTheme = 'light';
+      appState.snapToGrid = true;
+      appState.appAccentColor = '#007AFF';
+      appState.showBottomMenuBar = false;
+      appState.currentScreenId = 'screen1';
+      appState.selectedElementId = null;
+      appState.screens = [
+        {
+          id: 'screen1',
+          name: 'screen1',
+          tabTitle: 'Home',
+          tabIcon: 'house.fill',
+          bgColor: '#F8FAFC',
+          elements: []
+        }
+      ];
+      appState.runState = {
+        activeScreenId: 'screen1',
+        activeTabIdx: 0,
+        counter: 0,
+        inputs: {},
+        toggles: {},
+        sliders: {},
+        pickers: {}
+      };
+      setAppAccentColor('#007AFF');
+      syncProjectNameInput();
+      appState.history = [];
+      saveHistory();
+      markDirty(false);
+      renderAll();
+      fitIphoneToViewport();
+      showToast('Started new Flightforge project');
+    }
+      ],
+      history: [],
+      // Runtime simulation state
+      runState: {
+        activeScreenId: 'screen1',
+        counter: 0,
+        inputs: {},
+        toggles: {},
+        sliders: {},
+        pickers: {}
+      }
+    };
+
+    function getCurrentScreen() {
+      const targetId = appState.mode === 'run' ? appState.runState.activeScreenId : appState.currentScreenId;
+      return appState.screens.find(s => s.id === targetId) || appState.screens[0];
+    }
+
+    function getSelectedElement() {
+      const scr = getCurrentScreen();
+      return scr.elements.find(el => el.id === appState.selectedElementId) || null;
+    }
+
+    function saveHistory() {
+      const snap = JSON.stringify({
+        screens: appState.screens,
+        currentScreenId: appState.currentScreenId,
+        appAccentColor: appState.appAccentColor,
+        showBottomMenuBar: appState.showBottomMenuBar
+      });
+      if (appState.history.length === 0 || appState.history[appState.history.length - 1] !== snap) {
+        if (appState.history.length > 0) markDirty(true);
+        appState.history.push(snap);
+        if (appState.history.length > 30) appState.history.shift();
+      }
+      document.getElementById('btn-undo').disabled = appState.history.length <= 1;
+    }
+
+    function undo() {
+      if (appState.history.length <= 1) return;
+      appState.history.pop();
+      const prev = JSON.parse(appState.history[appState.history.length - 1]);
+      appState.screens = prev.screens;
+      appState.currentScreenId = prev.currentScreenId;
+      appState.appAccentColor = prev.appAccentColor || '#007AFF';
+      appState.showBottomMenuBar = Boolean(prev.showBottomMenuBar);
+      appState.selectedElementId = null;
+      document.getElementById('btn-undo').disabled = appState.history.length <= 1;
+      renderAll();
+      showToast('Undid last change');
+    }
+
+    // =========================================================================
+    // 3. MULTI-SCREEN MANAGEMENT (UP TO 5 SCREENS + BOTTOM MENU BAR + ACCENT)
+    // =========================================================================
+    function renderScreenDropdown() {
+      const select = document.getElementById('screen-selector');
+      const activeId = appState.mode === 'run' ? appState.runState.activeScreenId : appState.currentScreenId;
+      select.innerHTML = appState.screens.map(s =>
+        `<option value="${s.id}" ${s.id === activeId ? 'selected' : ''}>${s.id}${appState.showBottomMenuBar ? ` (${s.tabTitle})` : ''}</option>`
+      ).join('');
+
+      const badge = document.getElementById('screen-count-badge');
+      if (badge) {
+        badge.textContent = `${appState.screens.length} / ${MAX_SCREENS} Screens`;
+      }
+      const addBtn = document.getElementById('btn-add-screen');
+      if (addBtn) {
+        addBtn.disabled = appState.screens.length >= MAX_SCREENS;
+      }
+
+      const menuBtn = document.getElementById('btn-toggle-menubar');
+      const menuLbl = document.getElementById('header-menubar-label');
+      if (menuBtn && menuLbl) {
+        if (appState.showBottomMenuBar) {
+          menuBtn.style.borderColor = appState.appAccentColor;
+          menuBtn.style.color = '#FFFFFF';
+          menuLbl.textContent = `Menu Bar: On (${appState.screens.length}/5)`;
+        } else {
+          menuBtn.style.borderColor = '';
+          menuBtn.style.color = '';
+          menuLbl.textContent = 'Menu Bar: Off';
+        }
+      }
+    }
+
+    function switchScreen(screenId) {
+      if (appState.mode === 'run') {
+        appState.runState.activeScreenId = screenId;
+      } else {
+        appState.currentScreenId = screenId;
+        appState.selectedElementId = null;
+      }
+      renderAll();
+    }
+
+    function createNewScreen() {
+      if (appState.screens.length >= MAX_SCREENS) {
+        showToast('Maximum of 5 screens reached');
+        return;
+      }
+      saveHistory();
+      let idx = 1;
+      while (appState.screens.some(s => s.id === `screen${idx}`)) idx++;
+      const newId = `screen${idx}`;
+      const preset = DEFAULT_TAB_PRESETS[(appState.screens.length) % DEFAULT_TAB_PRESETS.length];
+      appState.screens.push({
+        id: newId,
+        tabTitle: preset.title,
+        tabIcon: preset.icon,
+        bgColor: appState.deviceTheme === 'dark' ? '#000000' : '#F8FAFC',
+        elements: []
+      });
+      appState.currentScreenId = newId;
+      appState.selectedElementId = null;
+      saveHistory();
+      renderAll();
+      showToast(`Created ${newId} (${appState.screens.length}/${MAX_SCREENS})`);
+    }
+
+    function toggleBottomMenuBar(forceState) {
+      saveHistory();
+      appState.showBottomMenuBar = typeof forceState === 'boolean' ? forceState : !appState.showBottomMenuBar;
+      saveHistory();
+      renderAll();
+      showToast(appState.showBottomMenuBar ? 'Bottom Menu Bar enabled' : 'Bottom Menu Bar hidden');
+    }
+
+    function updateScreenTabProp(screenId, key, val) {
+      const scr = appState.screens.find(s => s.id === screenId);
+      if (!scr) return;
+      scr[key] = val;
+      renderScreenDropdown();
+      renderCanvas();
+      renderSwiftCode();
+    }
+
+    function setAppAccentColor(hex) {
+      if (!hex) return;
+      let clean = hex.trim();
+      if (!clean.startsWith('#')) clean = '#' + clean;
+      if (!/^#[0-9A-Fa-f]{6}$/.test(clean)) return;
+
+      appState.appAccentColor = clean.toUpperCase();
+      const swatch = document.getElementById('header-accent-swatch');
+      const popHex = document.getElementById('popover-accent-hex');
+      const colorInput = document.getElementById('header-accent-color-input');
+      const hexInput = document.getElementById('header-accent-hex-input');
+      if (swatch) swatch.style.backgroundColor = appState.appAccentColor;
+      if (popHex) popHex.textContent = appState.appAccentColor;
+      if (colorInput) colorInput.value = appState.appAccentColor;
+      if (hexInput) hexInput.value = appState.appAccentColor;
+
+      renderAccentSwatches();
+      renderAll();
+    }
+
+    function renderAccentSwatches() {
+      const container = document.getElementById('header-accent-swatches');
+      if (!container) return;
+      container.innerHTML = ACCENT_PRESETS.map(p => {
+        const isActive = appState.appAccentColor.toUpperCase() === p.hex.toUpperCase();
+        return `
+          <button type="button"
+                  title="${p.name} (${p.hex})"
+                  onclick="setAppAccentColor('${p.hex}')"
+                  style="background-color: ${p.hex};"
+                  class="w-8 h-8 rounded-full transition-transform hover:scale-110 ${isActive ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-105' : 'border border-white/20'}">
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleAccentPopover(e) {
+      e.stopPropagation();
+      const pop = document.getElementById('accent-popover');
+      pop.classList.toggle('hidden');
+      renderAccentSwatches();
+    }
+
+    window.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('accent-picker-wrapper');
+      const pop = document.getElementById('accent-popover');
+      if (wrapper && pop && !wrapper.contains(e.target)) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    function renameScreen(oldId, newIdRaw) {
+      const cleanId = newIdRaw.trim().replace(/[^a-zA-Z0-9_]/g, '');
+      if (!cleanId || cleanId === oldId) return;
+      if (appState.screens.some(s => s.id === cleanId)) {
+        showToast('Screen ID already exists');
+        renderProperties();
+        return;
+      }
+      saveHistory();
+      const scr = appState.screens.find(s => s.id === oldId);
+      if (scr) scr.id = cleanId;
+      if (appState.currentScreenId === oldId) appState.currentScreenId = cleanId;
+      if (appState.runState.activeScreenId === oldId) appState.runState.activeScreenId = cleanId;
+      saveHistory();
+      renderAll();
+    }
+
+    function deleteScreen(screenId) {
+      if (appState.screens.length <= 1) {
+        showToast('Cannot delete the only screen');
+        return;
+      }
+      saveHistory();
+      appState.screens = appState.screens.filter(s => s.id !== screenId);
+      appState.currentScreenId = appState.screens[0].id;
+      appState.selectedElementId = null;
+      saveHistory();
+      renderAll();
+      showToast(`Deleted ${screenId}`);
+    }
+
+    function clearCurrentScreen() {
+      const scr = getCurrentScreen();
+      if (scr.elements.length === 0) return;
+      saveHistory();
+      scr.elements = [];
+      appState.selectedElementId = null;
+      saveHistory();
+      renderAll();
+      showToast(`Cleared ${scr.id}`);
+    }
+
+    // =========================================================================
+    // 4. LEFT TOOLBOX RENDERING & DRAG-FROM-PALETTE
+    // =========================================================================
+    function renderToolbox() {
+      const grid = document.getElementById('toolbox-grid');
+      grid.innerHTML = TOOLBOX_ITEMS.map(item => `
+        <div draggable="true"
+             ondragstart="handleToolboxDragStart(event, '${item.type}')"
+             onclick="quickDropElement('${item.type}')"
+             class="group bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-[#0093A4] rounded-xl p-2.5 cursor-grab active:cursor-grabbing flex flex-col items-center justify-center gap-1.5 text-center transition-all shadow-xs">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-[#0093A4]/15 text-slate-300 group-hover:text-[#00b4c8] flex items-center justify-center transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              ${item.icon}
+            </svg>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-200 group-hover:text-white leading-tight">${item.label}</span>
+        </div>
+      `).join('');
+    }
+
+    let paletteDragType = null;
+
+    function handleToolboxDragStart(e, type) {
+      if (appState.mode === 'run') {
+        e.preventDefault();
+        return;
+      }
+      paletteDragType = type;
+      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData('text/plain', type);
+    }
+
+    function generateUniqueElementId(prefix) {
+      let n = 1;
+      const allIds = new Set();
+      appState.screens.forEach(s => s.elements.forEach(el => allIds.add(el.id)));
+      while (allIds.has(`${prefix}${n}`)) n++;
+      return `${prefix}${n}`;
+    }
+
+    function createElementInstance(type, x, y) {
+      if (type === 'tabbar') {
+        toggleBottomMenuBar(true);
+        appState.selectedElementId = null;
+        renderAll();
+        return null;
+      }
+
+      const meta = TOOLBOX_ITEMS.find(t => t.type === type);
+      if (!meta) return null;
+
+      const scr = getCurrentScreen();
+      const id = generateUniqueElementId(meta.prefix);
+
+      // Snap initial drop position
+      let finalX = Math.round(x - meta.defaultW / 2);
+      let finalY = Math.round(y - meta.defaultH / 2);
+      const bottomLimit = appState.showBottomMenuBar ? (CANVAS_H - 86) : (CANVAS_H - 16);
+
+      // NavBar snaps nicely to full width top
+      if (type === 'navbar') {
+        finalX = 0;
+        finalY = 48;
+      } else {
+        if (appState.snapToGrid) {
+          finalX = Math.round(finalX / 8) * 8;
+          finalY = Math.round(finalY / 8) * 8;
+        }
+        finalX = Math.max(0, Math.min(CANVAS_W - meta.defaultW, finalX));
+        finalY = Math.max(48, Math.min(bottomLimit - meta.defaultH, finalY));
+      }
+
+      const newEl = {
+        id,
+        type,
+        x: finalX,
+        y: finalY,
+        w: meta.defaultW,
+        h: meta.defaultH,
+        props: JSON.parse(JSON.stringify(meta.defaults))
+      };
+
+      // Sync initial accent color if element uses App Accent
+      if (newEl.props.useAppAccent) {
+        if ('bgColor' in newEl.props && type === 'button') newEl.props.bgColor = appState.appAccentColor;
+        if ('accentColor' in newEl.props) newEl.props.accentColor = appState.appAccentColor;
+        if ('textColor' in newEl.props && type === 'image') newEl.props.textColor = appState.appAccentColor;
+      }
+
+      // Adapt default colors if screen is currently in Dark Mode
+      if (appState.deviceTheme === 'dark') {
+        if (newEl.props.textColor === '#0F172A') newEl.props.textColor = '#FFFFFF';
+        if (newEl.props.bgColor === '#FFFFFF') newEl.props.bgColor = '#1C1C1E';
+        if (newEl.props.borderColor === '#E2E8F0' || newEl.props.borderColor === '#CBD5E1') {
+          newEl.props.borderColor = '#334155';
+        }
+      }
+
+      saveHistory();
+      scr.elements.push(newEl);
+      appState.selectedElementId = newEl.id;
+      saveHistory();
+      renderAll();
+
+      if (window.innerWidth < 1024) switchMobilePane('canvas');
+      return newEl;
+    }
+
+    function quickDropElement(type) {
+      if (appState.mode === 'run') {
+        showToast('Switch to Design Mode to add elements');
+        return;
+      }
+      const scr = getCurrentScreen();
+      const offset = (scr.elements.length % 6) * 20;
+      createElementInstance(type, CANVAS_W / 2, 220 + offset);
+    }
+
+    function handleScreenDragOver(e) {
+      e.preventDefault();
+      if (appState.mode === 'run') return;
+      e.dataTransfer.dropEffect = 'copy';
+      document.getElementById('iphone-screen').classList.add('ring-2', 'ring-[#0093A4]');
+    }
+
+    function handleScreenDragLeave(e) {
+      const screen = document.getElementById('iphone-screen');
+      if (!screen.contains(e.relatedTarget)) {
+        screen.classList.remove('ring-2', 'ring-[#0093A4]');
+      }
+    }
+
+    function handleScreenDrop(e) {
+      e.preventDefault();
+      const screen = document.getElementById('iphone-screen');
+      screen.classList.remove('ring-2', 'ring-[#0093A4]');
+      if (appState.mode === 'run' || !paletteDragType) return;
+
+      const rect = screen.getBoundingClientRect();
+      const scale = rect.width / CANVAS_W;
+      const dropX = (e.clientX - rect.left) / scale;
+      const dropY = (e.clientY - rect.top) / scale;
+
+      createElementInstance(paletteDragType, dropX, dropY);
+      paletteDragType = null;
+    }
+
+    // =========================================================================
+    // 5. FREE-FORM 2D DRAG, 8-HANDLE RESIZE & SMART SNAP GUIDES
+    // =========================================================================
+    let pointerAction = null;
+
+    function handleScreenPointerDown(e) {
+      if (appState.mode === 'run') return;
+      if (e.target.id === 'iphone-screen' || e.target.id === 'canvas-elements-layer') {
+        appState.selectedElementId = null;
+        renderCanvas();
+        renderProperties();
+      }
+    }
+
+    function startElementDrag(e, elId) {
+      if (appState.mode === 'run') return;
+      e.stopPropagation();
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+
+      appState.selectedElementId = elId;
+      renderCanvas();
+      renderProperties();
+
+      const screenRect = document.getElementById('iphone-screen').getBoundingClientRect();
+      const scale = screenRect.width / CANVAS_W;
+
+      pointerAction = {
+        kind: 'move',
+        elId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        origX: el.x,
+        origY: el.y,
+        origW: el.w,
+        origH: el.h,
+        scale,
+        moved: false
+      };
+
+      showLiveCoords(el);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+    }
+
+    function startElementResize(e, elId, handleDir) {
+      if (appState.mode === 'run') return;
+      e.stopPropagation();
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+
+      const screenRect = document.getElementById('iphone-screen').getBoundingClientRect();
+      const scale = screenRect.width / CANVAS_W;
+
+      pointerAction = {
+        kind: 'resize',
+        handleDir,
+        elId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        origX: el.x,
+        origY: el.y,
+        origW: el.w,
+        origH: el.h,
+        scale,
+        moved: false
+      };
+
+      showLiveCoords(el);
+      window.addEventListener('pointermove', onWindowPointerMove);
+      window.addEventListener('pointerup', onWindowPointerUp);
+    }
+
+    function onWindowPointerMove(e) {
+      if (!pointerAction) return;
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === pointerAction.elId);
+      if (!el) return;
+
+      const dx = (e.clientX - pointerAction.startClientX) / pointerAction.scale;
+      const dy = (e.clientY - pointerAction.startClientY) / pointerAction.scale;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) pointerAction.moved = true;
+
+      const guides = [];
+
+      if (pointerAction.kind === 'move') {
+        let nx = Math.round(pointerAction.origX + dx);
+        let ny = Math.round(pointerAction.origY + dy);
+
+        if (appState.snapToGrid) {
+          // Grid snap (8pt)
+          nx = Math.round(nx / 4) * 4;
+          ny = Math.round(ny / 4) * 4;
+
+          // Center X smart snap
+          const elCenterX = nx + el.w / 2;
+          if (Math.abs(elCenterX - CANVAS_W / 2) <= 6) {
+            nx = Math.round(CANVAS_W / 2 - el.w / 2);
+            guides.push({ type: 'v', pos: CANVAS_W / 2 });
+          }
+
+          // Center Y smart snap
+          const elCenterY = ny + el.h / 2;
+          if (Math.abs(elCenterY - CANVAS_H / 2) <= 6) {
+            ny = Math.round(CANVAS_H / 2 - el.h / 2);
+            guides.push({ type: 'h', pos: CANVAS_H / 2 });
+          }
+
+          // Align with sibling edges
+          scr.elements.forEach(other => {
+            if (other.id === el.id) return;
+            if (Math.abs(nx - other.x) <= 5) {
+              nx = other.x;
+              guides.push({ type: 'v', pos: other.x });
+            }
+            if (Math.abs(ny - other.y) <= 5) {
+              ny = other.y;
+              guides.push({ type: 'h', pos: other.y });
+            }
+          });
+        }
+
+        el.x = Math.max(0, Math.min(CANVAS_W - el.w, nx));
+        const maxBottomY = appState.showBottomMenuBar ? (CANVAS_H - el.h - 84) : (CANVAS_H - el.h - 10);
+        el.y = Math.max(44, Math.min(maxBottomY, ny));
+      } else if (pointerAction.kind === 'resize') {
+        const dir = pointerAction.handleDir;
+        let { origX: x, origY: y, origW: w, origH: h } = pointerAction;
+        const minW = 24;
+        const minH = el.type === 'divider' ? 6 : 20;
+
+        if (dir.includes('e')) w = Math.max(minW, Math.round(pointerAction.origW + dx));
+        if (dir.includes('s')) h = Math.max(minH, Math.round(pointerAction.origH + dy));
+        if (dir.includes('w')) {
+          const newW = Math.max(minW, Math.round(pointerAction.origW - dx));
+          x = pointerAction.origX + (pointerAction.origW - newW);
+          w = newW;
+        }
+        if (dir.includes('n')) {
+          const newH = Math.max(minH, Math.round(pointerAction.origH - dy));
+          y = pointerAction.origY + (pointerAction.origH - newH);
+          h = newH;
+        }
+
+        if (appState.snapToGrid) {
+          w = Math.round(w / 4) * 4;
+          h = Math.round(h / 4) * 4;
+        }
+
+        el.x = Math.max(0, Math.min(CANVAS_W - minW, x));
+        el.y = Math.max(44, Math.min(CANVAS_H - minH - 10, y));
+        el.w = Math.min(CANVAS_W - el.x, w);
+        el.h = Math.min(CANVAS_H - el.y - 10, h);
+      }
+
+      renderSnapGuides(guides);
+      showLiveCoords(el);
+      renderCanvas();
+      syncPropertyDimensionInputs(el);
+    }
+
+    function onWindowPointerUp() {
+      if (pointerAction && pointerAction.moved) {
+        saveHistory();
+        renderSwiftCode();
+      }
+      pointerAction = null;
+      renderSnapGuides([]);
+      hideLiveCoords();
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+    }
+
+    function renderSnapGuides(guides) {
+      const layer = document.getElementById('snap-guides-layer');
+      layer.innerHTML = guides.map(g => {
+        if (g.type === 'v') {
+          return `<div style="left: ${g.pos}px;" class="absolute top-0 bottom-0 w-[1px] bg-[#00b4c8] shadow-[0_0_6px_#00b4c8]"></div>`;
+        } else {
+          return `<div style="top: ${g.pos}px;" class="absolute left-0 right-0 h-[1px] bg-[#00b4c8] shadow-[0_0_6px_#00b4c8]"></div>`;
+        }
+      }).join('');
+    }
+
+    function showLiveCoords(el) {
+      const pill = document.getElementById('live-coords-pill');
+      pill.classList.remove('hidden');
+      pill.textContent = `x: ${el.x}, y: ${el.y}, w: ${el.w}, h: ${el.h}`;
+    }
+
+    function hideLiveCoords() {
+      document.getElementById('live-coords-pill').classList.add('hidden');
+    }
+
+    // Keyboard Nudge & Delete Support (Code.org App Lab parity)
+    window.addEventListener('keydown', (e) => {
+      if (appState.mode !== 'design') return;
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+      const el = getSelectedElement();
+      if (!el) return;
+
+      const step = e.shiftKey ? 10 : 1;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        el.x = Math.max(0, el.x - step);
+        renderAll();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        el.x = Math.min(CANVAS_W - el.w, el.x + step);
+        renderAll();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        el.y = Math.max(44, el.y - step);
+        renderAll();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        el.y = Math.min(CANVAS_H - el.h - 10, el.y + step);
+        renderAll();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        deleteElement(el.id);
+      }
+    });
+
+    // =========================================================================
+    // 6. IPHONE CANVAS RENDERING (DESIGN & RUN MODES)
+    // =========================================================================
+    function renderSfSymbol(name, sizePx = 22, color = 'currentColor') {
+      const path = SF_SYMBOLS[name] || SF_SYMBOLS['star.fill'];
+      return `<svg style="width:${sizePx}px; height:${sizePx}px; color:${color};" fill="currentColor" viewBox="0 0 24 24">${path}</svg>`;
+    }
+
+    function renderCanvas() {
+      const scr = getCurrentScreen();
+      const screenEl = document.getElementById('iphone-screen');
+      const layer = document.getElementById('canvas-elements-layer');
+      const menuBarEl = document.getElementById('shared-bottom-menubar');
+      const emptyHint = document.getElementById('empty-canvas-hint');
+      const isDesign = appState.mode === 'design';
+      const isDark = appState.deviceTheme === 'dark';
+      const appAccent = appState.appAccentColor;
+
+      // Screen background & grid
+      screenEl.style.backgroundColor = scr.bgColor;
+      screenEl.style.color = isDark ? '#FFFFFF' : '#0F172A';
+      screenEl.classList.remove('canvas-grid-light', 'canvas-grid-dark');
+      if (isDesign && appState.snapToGrid) {
+        screenEl.classList.add(isDark ? 'canvas-grid-dark' : 'canvas-grid-light');
+      }
+
+      emptyHint.style.display = scr.elements.length === 0 ? 'flex' : 'none';
+
+      // Render Shared Bottom Menu Bar (TabView up to 5 screens)
+      if (appState.showBottomMenuBar) {
+        menuBarEl.classList.remove('hidden');
+        menuBarEl.style.backgroundColor = isDark ? 'rgba(24, 24, 27, 0.92)' : 'rgba(255, 255, 255, 0.92)';
+        menuBarEl.style.borderColor = isDark ? '#27272A' : '#E2E8F0';
+        const activeScreenId = appState.mode === 'run' ? appState.runState.activeScreenId : appState.currentScreenId;
+
+        menuBarEl.innerHTML = appState.screens.map(s => {
+          const isActive = s.id === activeScreenId;
+          const itemColor = isActive ? appAccent : (isDark ? '#A1A1AA' : '#64748B');
+          return `
+            <button type="button"
+                    onclick="switchScreen('${s.id}')"
+                    class="flex-1 flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl transition-transform active:scale-95">
+              ${renderSfSymbol(s.tabIcon || 'house.fill', 20, itemColor)}
+              <span style="color: ${itemColor};" class="text-[10px] font-semibold truncate max-w-[68px]">${escapeHtml(s.tabTitle || s.id)}</span>
+            </button>
+          `;
+        }).join('') + (appState.screens.length < MAX_SCREENS && isDesign ? `
+          <button type="button"
+                  onclick="createNewScreen()"
+                  title="Add Screen Tab (${appState.screens.length}/${MAX_SCREENS})"
+                  class="w-9 h-11 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-400/50 text-slate-400 hover:text-white hover:border-[#0093A4] transition shrink-0 mx-0.5">
+            <span class="text-sm font-bold leading-none">+</span>
+            <span class="text-[8px] font-mono mt-0.5">${appState.screens.length}/5</span>
+          </button>
+        ` : '');
+      } else {
+        menuBarEl.classList.add('hidden');
+      }
+
+      layer.innerHTML = scr.elements.map(el => {
+        const isSelected = isDesign && el.id === appState.selectedElementId;
+        const p = el.props;
+        const resolvedBg = (p.useAppAccent && el.type === 'button') ? appAccent : p.bgColor;
+        const resolvedAccent = p.useAppAccent ? appAccent : p.accentColor;
+        const resolvedText = (p.useAppAccent && (el.type === 'image' || el.type === 'label')) ? appAccent : p.textColor;
+
+        const fontWeightMap = {
+          regular: '400',
+          medium: '500',
+          semibold: '600',
+          bold: '700'
+        };
+
+        const baseBorder = p.borderWidth > 0 ? `${p.borderWidth}px solid ${p.borderColor}` : 'none';
+        let contentHtml = '';
+
+        switch (el.type) {
+          case 'button': {
+            const labelText = p.text.replace(/\{counter\}/g, appState.runState.counter);
+            contentHtml = `
+              <button onclick="handleRunAction('${el.id}', event)"
+                      style="width:100%; height:100%; background:${resolvedBg}; color:${p.textColor}; font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]}; border-radius:${p.cornerRadius}px; border:${baseBorder}; text-align:${p.textAlign};"
+                      class="px-3 flex items-center justify-center shadow-xs active:scale-[0.98] transition-transform overflow-hidden">
+                <span class="truncate">${escapeHtml(labelText)}</span>
+              </button>
+            `;
+            break;
+          }
+
+          case 'textfield': {
+            const val = appState.runState.inputs[el.id] || '';
+            contentHtml = `
+              <input type="${p.isSecure ? 'password' : 'text'}"
+                     value="${escapeHtml(val)}"
+                     placeholder="${escapeHtml(p.placeholder)}"
+                     ${isDesign ? 'readonly' : ''}
+                     oninput="appState.runState.inputs['${el.id}'] = this.value"
+                     style="width:100%; height:100%; background:${p.bgColor}; color:${p.textColor}; font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]}; border-radius:${p.cornerRadius}px; border:${baseBorder}; text-align:${p.textAlign};"
+                     class="px-3 outline-none ${isDesign ? 'pointer-events-none' : ''}" />
+            `;
+            break;
+          }
+
+          case 'label': {
+            const labelText = p.text.replace(/\{counter\}/g, appState.runState.counter);
+            const justifyMap = { left: 'flex-start', center: 'center', right: 'flex-end' };
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; color:${resolvedText}; font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]}; border-radius:${p.cornerRadius}px; border:${baseBorder}; justify-content:${justifyMap[p.textAlign] || 'flex-start'};"
+                   class="px-1.5 flex items-center overflow-hidden">
+                <span class="leading-tight break-words">${escapeHtml(labelText)}</span>
+              </div>
+            `;
+            break;
+          }
+
+          case 'picker': {
+            const opts = (p.options || 'Option 1, Option 2').split(',').map(s => s.trim()).filter(Boolean);
+            const selIdx = appState.mode === 'run' ? (appState.runState.pickers[el.id] ?? p.selectedIndex) : p.selectedIndex;
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; border-radius:${p.cornerRadius}px; border:${baseBorder};"
+                   class="px-3 flex items-center justify-between overflow-hidden">
+                <select ${isDesign ? 'disabled' : ''}
+                        onchange="appState.runState.pickers['${el.id}'] = Number(this.value)"
+                        style="color:${p.textColor}; font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]};"
+                        class="w-full bg-transparent outline-none cursor-pointer ${isDesign ? 'pointer-events-none' : ''}">
+                  ${opts.map((opt, idx) => `<option value="${idx}" ${selIdx === idx ? 'selected' : ''} class="text-slate-900">${escapeHtml(opt)}</option>`).join('')}
+                </select>
+              </div>
+            `;
+            break;
+          }
+
+          case 'toggle': {
+            const isOn = appState.mode === 'run' ? (appState.runState.toggles[el.id] ?? p.isOn) : p.isOn;
+            contentHtml = `
+              <div onclick="handleRunToggle('${el.id}', event)"
+                   style="width:100%; height:100%; background:${p.bgColor}; color:${p.textColor}; font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]}; border-radius:${p.cornerRadius}px; border:${baseBorder};"
+                   class="px-3 flex items-center justify-between gap-2 overflow-hidden">
+                <span class="truncate">${escapeHtml(p.text)}</span>
+                <div style="background:${isOn ? resolvedAccent : '#CBD5E1'};" class="w-[46px] h-[28px] rounded-full p-[2px] flex items-center shrink-0 transition-colors">
+                  <div class="w-[24px] h-[24px] rounded-full bg-white shadow transform transition-transform ${isOn ? 'translate-x-[18px]' : 'translate-x-0'}"></div>
+                </div>
+              </div>
+            `;
+            break;
+          }
+
+          case 'slider': {
+            const val = appState.mode === 'run' ? (appState.runState.sliders[el.id] ?? p.value) : p.value;
+            const pct = ((val - p.min) / (p.max - p.min || 1)) * 100;
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; border-radius:${p.cornerRadius}px; border:${baseBorder};"
+                   class="px-2 flex items-center">
+                <input type="range" min="${p.min}" max="${p.max}" value="${val}"
+                       oninput="appState.runState.sliders['${el.id}'] = Number(this.value); renderCanvas();"
+                       style="background: linear-gradient(to right, ${resolvedAccent} ${pct}%, #CBD5E1 ${pct}%);"
+                       class="w-full ios-slider ${isDesign ? 'pointer-events-none' : ''}" />
+              </div>
+            `;
+            break;
+          }
+
+          case 'image': {
+            const iconSize = Math.min(el.w, el.h) * 0.72;
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; border-radius:${p.cornerRadius}px; border:${baseBorder};"
+                   class="flex items-center justify-center overflow-hidden">
+                ${renderSfSymbol(p.symbol, iconSize, resolvedText)}
+              </div>
+            `;
+            break;
+          }
+
+          case 'navbar': {
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; color:${p.textColor}; border-bottom:${baseBorder};"
+                   class="px-4 flex items-center justify-between">
+                <div class="w-6"></div>
+                <span style="font-size:${p.fontSize}px; font-weight:${fontWeightMap[p.fontWeight]};" class="truncate">${escapeHtml(p.text)}</span>
+                <button onclick="handleRunAction('${el.id}', event)" class="w-6 h-6 flex items-center justify-end">
+                  ${renderSfSymbol(p.trailingSymbol, 20, resolvedAccent)}
+                </button>
+              </div>
+            `;
+            break;
+          }
+
+          case 'tabbar': {
+            const tabs = [
+              { text: p.tab1Text, icon: p.tab1Icon, screen: p.tab1Screen },
+              { text: p.tab2Text, icon: p.tab2Icon, screen: p.tab2Screen },
+              { text: p.tab3Text, icon: p.tab3Icon, screen: p.tab3Screen }
+            ];
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; border-top:${baseBorder};"
+                   class="grid grid-cols-3 items-center px-2">
+                ${tabs.map((t, idx) => {
+                  const isActive = appState.runState.activeTabIdx === idx;
+                  const col = isActive ? p.accentColor : p.textColor;
+                  return `
+                    <button onclick="handleRunTabClick(${idx}, '${t.screen}', event)" class="flex flex-col items-center justify-center gap-0.5">
+                      ${renderSfSymbol(t.icon, 20, col)}
+                      <span style="color:${col};" class="text-[10px] font-semibold truncate max-w-full">${escapeHtml(t.text)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `;
+            break;
+          }
+
+          case 'card': {
+            contentHtml = `
+              <div style="width:100%; height:100%; background:${p.bgColor}; border-radius:${p.cornerRadius}px; border:${baseBorder};"
+                   class="shadow-xs"></div>
+            `;
+            break;
+          }
+
+          case 'divider': {
+            contentHtml = `
+              <div class="w-full h-full flex items-center">
+                <div style="background:${p.bgColor};" class="w-full h-[1.5px]"></div>
+              </div>
+            `;
+            break;
+          }
+
+          case 'progress': {
+            const pct = Math.max(0, Math.min(100, Math.round(p.value * 100)));
+            contentHtml = `
+              <div class="w-full h-full flex items-center">
+                <div style="background:${p.bgColor}; border-radius:${p.cornerRadius}px;" class="w-full h-2.5 overflow-hidden">
+                  <div style="width:${pct}%; background:${resolvedAccent};" class="h-full transition-all"></div>
+                </div>
+              </div>
+            `;
+            break;
+          }
+        }
+
+        const resizeHandlesHtml = isSelected ? `
+          <div onpointerdown="startElementResize(event, '${el.id}', 'nw')" class="resize-handle handle-nw"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'n')"  class="resize-handle handle-n"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'ne')" class="resize-handle handle-ne"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'e')"  class="resize-handle handle-e"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'se')" class="resize-handle handle-se"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 's')"  class="resize-handle handle-s"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'sw')" class="resize-handle handle-sw"></div>
+          <div onpointerdown="startElementResize(event, '${el.id}', 'w')"  class="resize-handle handle-w"></div>
+        ` : '';
+
+        return `
+          <div id="el-node-${el.id}"
+               onpointerdown="startElementDrag(event, '${el.id}')"
+               style="position:absolute; left:${el.x}px; top:${el.y}px; width:${el.w}px; height:${el.h}px;"
+               class="${isDesign ? 'cursor-move' : ''} ${isSelected ? 'ring-2 ring-[#0093A4] z-30' : (isDesign ? 'hover:ring-1 hover:ring-[#0093A4]/60 z-10' : 'z-10')}">
+            ${contentHtml}
+            ${resizeHandlesHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. RUN / LIVE SIMULATION ACTIONS
+    // =========================================================================
+    function handleRunAction(elId, e) {
+      if (appState.mode !== 'run') return;
+      e.stopPropagation();
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+
+      const p = el.props;
+      if (p.actionType === 'screen' && p.targetScreen) {
+        if (appState.screens.some(s => s.id === p.targetScreen)) {
+          appState.runState.activeScreenId = p.targetScreen;
+          renderScreenDropdown();
+          renderCanvas();
+        }
+      } else if (p.actionType === 'increment') {
+        appState.runState.counter += 1;
+        renderCanvas();
+      } else if (p.actionType === 'alert') {
+        document.getElementById('ios-alert-title').textContent = p.alertTitle || 'Alert';
+        document.getElementById('ios-alert-msg').textContent = p.alertMessage || 'Action triggered!';
+        document.getElementById('ios-alert-modal').classList.remove('hidden');
+      }
+    }
+
+    function handleRunToggle(elId, e) {
+      if (appState.mode !== 'run') return;
+      e.stopPropagation();
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      const curr = appState.runState.toggles[elId] ?? el.props.isOn;
+      appState.runState.toggles[elId] = !curr;
+      renderCanvas();
+    }
+
+    function handleRunTabClick(tabIdx, targetScreenId, e) {
+      if (appState.mode !== 'run') return;
+      e.stopPropagation();
+      appState.runState.activeTabIdx = tabIdx;
+      if (targetScreenId && appState.screens.some(s => s.id === targetScreenId)) {
+        appState.runState.activeScreenId = targetScreenId;
+        renderScreenDropdown();
+      }
+      renderCanvas();
+    }
+
+    function dismissIosAlert() {
+      document.getElementById('ios-alert-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. RIGHT PANE: PROPERTIES INSPECTOR (Code.org App Lab style)
+    // =========================================================================
+    function updateElementGeometry(elId, field, value) {
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+      const num = parseInt(value, 10);
+      if (isNaN(num)) return;
+
+      if (field === 'x') el.x = Math.max(0, Math.min(CANVAS_W - el.w, num));
+      if (field === 'y') el.y = Math.max(44, Math.min(CANVAS_H - el.h, num));
+      if (field === 'w') el.w = Math.max(20, Math.min(CANVAS_W - el.x, num));
+      if (field === 'h') el.h = Math.max(8, Math.min(CANVAS_H - el.y, num));
+
+      renderCanvas();
+      renderSwiftCode();
+    }
+
+    function syncPropertyDimensionInputs(el) {
+      const ix = document.getElementById('prop-input-x');
+      const iy = document.getElementById('prop-input-y');
+      const iw = document.getElementById('prop-input-w');
+      const ih = document.getElementById('prop-input-h');
+      if (ix) ix.value = el.x;
+      if (iy) iy.value = el.y;
+      if (iw) iw.value = el.w;
+      if (ih) ih.value = el.h;
+    }
+
+    function updateElementProp(elId, key, value) {
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+      el.props[key] = value;
+      renderCanvas();
+      renderSwiftCode();
+    }
+
+    function renameElementId(oldId, newIdRaw) {
+      const cleanId = newIdRaw.trim().replace(/[^a-zA-Z0-9_]/g, '');
+      if (!cleanId || cleanId === oldId) return;
+      let exists = false;
+      appState.screens.forEach(s => {
+        if (s.elements.some(e => e.id === cleanId)) exists = true;
+      });
+      if (exists) {
+        showToast('Element ID already in use');
+        renderProperties();
+        return;
+      }
+      saveHistory();
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(e => e.id === oldId);
+      if (el) el.id = cleanId;
+      appState.selectedElementId = cleanId;
+      saveHistory();
+      renderAll();
+    }
+
+    function duplicateElement(elId) {
+      const scr = getCurrentScreen();
+      const el = scr.elements.find(item => item.id === elId);
+      if (!el) return;
+      const meta = TOOLBOX_ITEMS.find(t => t.type === el.type);
+      const copy = JSON.parse(JSON.stringify(el));
+      copy.id = generateUniqueElementId(meta ? meta.prefix : 'item');
+      copy.x = Math.min(CANVAS_W - copy.w, copy.x + 16);
+      copy.y = Math.min(CANVAS_H - copy.h - 10, copy.y + 16);
+      saveHistory();
+      scr.elements.push(copy);
+      appState.selectedElementId = copy.id;
+      saveHistory();
+      renderAll();
+    }
+
+    function deleteElement(elId) {
+      const scr = getCurrentScreen();
+      saveHistory();
+      scr.elements = scr.elements.filter(e => e.id !== elId);
+      if (appState.selectedElementId === elId) appState.selectedElementId = null;
+      saveHistory();
+      renderAll();
+    }
+
+    function renderProperties() {
+      const panel = document.getElementById('panel-properties');
+      const scr = getCurrentScreen();
+      const el = getSelectedElement();
+
+      // If no element selected -> show App Theme, Bottom Menu Bar (up to 5 Screens) & Screen Properties
+      if (!el) {
+        panel.innerHTML = `
+          <div class="pb-2.5 border-b border-slate-800 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[#00b4c8]">App &amp; Screen Properties</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">${scr.id}</h3>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${appState.screens.length} / ${MAX_SCREENS} Screens</span>
+          </div>
+
+          <!-- APP ACCENT COLOR SECTION -->
+          <div class="space-y-2 pb-3 border-b border-slate-800">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold text-slate-300">App Accent Color</label>
+              <span class="text-[11px] font-mono text-slate-400">${appState.appAccentColor}</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${ACCENT_PRESETS.map(p => {
+                const isActive = appState.appAccentColor.toUpperCase() === p.hex.toUpperCase();
+                return `
+                  <button type="button"
+                          title="${p.name}"
+                          onclick="setAppAccentColor('${p.hex}')"
+                          style="background-color: ${p.hex};"
+                          class="h-7 rounded-lg transition-transform hover:scale-105 ${isActive ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900' : 'border border-white/15'}">
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input type="color" value="${appState.appAccentColor}" oninput="setAppAccentColor(this.value)"
+                     class="w-8 h-8 rounded-lg cursor-pointer bg-slate-950 border border-slate-700 p-0.5 shrink-0" />
+              <input type="text" value="${appState.appAccentColor}" onchange="setAppAccentColor(this.value)"
+                     class="flex-1 bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700 uppercase" />
+            </div>
+          </div>
+
+          <!-- BOTTOM MENU BAR (TAB BAR - UP TO 5 SCREENS) -->
+          <div class="space-y-2.5 pb-3 border-b border-slate-800">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="block text-[11px] font-semibold text-white">Bottom Menu Bar (TabView)</span>
+                <span class="block text-[10px] text-slate-400">Show up to 5 screens as bottom tabs</span>
+              </div>
+              <button type="button"
+                      onclick="toggleBottomMenuBar()"
+                      style="background-color: ${appState.showBottomMenuBar ? appState.appAccentColor : '#334155'};"
+                      class="w-11 h-6 rounded-full p-0.5 transition-colors flex items-center">
+                <div class="w-5 h-5 rounded-full bg-white shadow transform transition-transform ${appState.showBottomMenuBar ? 'translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+
+            ${appState.showBottomMenuBar ? `
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Bar Tabs (${appState.screens.length}/5)</span>
+                  ${appState.screens.length < MAX_SCREENS ? `
+                    <button type="button" onclick="createNewScreen()" class="text-[11px] font-semibold text-[#00b4c8] hover:underline">+ Add Tab Screen</button>
+                  ` : `<span class="text-[10px] text-amber-400 font-semibold">Max 5 reached</span>`}
+                </div>
+                <div class="space-y-1.5">
+                  ${appState.screens.map(s => {
+                    const isCurr = s.id === scr.id;
+                    return `
+                      <div onclick="switchScreen('${s.id}')"
+                           style="${isCurr ? `border-color: ${appState.appAccentColor};` : ''}"
+                           class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border ${isCurr ? 'bg-slate-900 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:text-slate-200'} cursor-pointer text-xs">
+                        <div class="flex items-center gap-2 truncate">
+                          <span style="color: ${isCurr ? appState.appAccentColor : 'currentColor'};">${renderSfSymbol(s.tabIcon || 'house.fill', 15, 'currentColor')}</span>
+                          <span class="font-medium truncate">${escapeHtml(s.tabTitle || s.id)}</span>
+                          <span class="text-[10px] font-mono opacity-60">(${s.id})</span>
+                        </div>
+                        ${appState.screens.length > 1 ? `
+                          <button type="button" onclick="event.stopPropagation(); deleteScreen('${s.id}')" title="Remove tab screen" class="text-slate-500 hover:text-red-400 px-1">✕</button>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- ACTIVE SCREEN PROPERTIES -->
+          <div class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Screen ID</label>
+              <input type="text" value="${escapeHtml(scr.id)}" onchange="renameScreen('${scr.id}', this.value)"
+                     class="w-full bg-slate-950 text-xs font-mono text-white px-3 py-2 rounded-lg border border-slate-700 focus:border-[#0093A4] outline-none" />
+            </div>
+
+            ${appState.showBottomMenuBar ? `
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Menu Bar Tab Title (${scr.id})</label>
+                <input type="text" value="${escapeHtml(scr.tabTitle || scr.id)}" oninput="updateScreenTabProp('${scr.id}', 'tabTitle', this.value)"
+                       class="w-full bg-slate-950 text-xs text-white px-3 py-2 rounded-lg border border-slate-700 focus:border-[#0093A4] outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Menu Bar Tab Icon (SF Symbol)</label>
+                <div class="grid grid-cols-5 gap-1.5">
+                  ${Object.keys(SF_SYMBOLS).slice(0, 10).map(sym => `
+                    <button type="button" onclick="updateScreenTabProp('${scr.id}', 'tabIcon', '${sym}'); renderProperties();"
+                            style="${scr.tabIcon === sym ? `border-color: ${appState.appAccentColor}; color: ${appState.appAccentColor};` : ''}"
+                            class="p-2 rounded-lg border flex items-center justify-center ${scr.tabIcon === sym ? 'bg-slate-950' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'}">
+                      ${renderSfSymbol(sym, 16, 'currentColor')}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Screen Background Color</label>
+              <div class="flex items-center gap-2">
+                <input type="color" value="${scr.bgColor}" oninput="getCurrentScreen().bgColor = this.value; renderCanvas(); renderSwiftCode();"
+                       class="w-9 h-9 rounded-lg cursor-pointer bg-slate-950 border border-slate-700 p-0.5" />
+                <input type="text" value="${scr.bgColor}" onchange="getCurrentScreen().bgColor = this.value; renderCanvas(); renderSwiftCode();"
+                       class="flex-1 bg-slate-950 text-xs font-mono text-white px-3 py-2 rounded-lg border border-slate-700 uppercase" />
+              </div>
+            </div>
+
+            ${appState.screens.length > 1 ? `
+              <div class="pt-3 border-t border-slate-800">
+                <button onclick="deleteScreen('${scr.id}')" class="w-full py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold border border-red-500/30 transition">
+                  Delete Screen (${scr.id})
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      const p = el.props;
+      const meta = TOOLBOX_ITEMS.find(t => t.type === el.type);
+      const screenOptionsHtml = appState.screens.map(s =>
+        `<option value="${s.id}" ${p.targetScreen === s.id ? 'selected' : ''}>${s.id}</option>`
+      ).join('');
+
+      const propRowText = (label, key, val) => `
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">${label}</label>
+          <input type="text" value="${escapeHtml(val)}" oninput="updateElementProp('${el.id}', '${key}', this.value)"
+                 class="w-full bg-slate-950 text-xs text-white px-3 py-2 rounded-lg border border-slate-700 focus:border-[#0093A4] outline-none" />
+        </div>
+      `;
+
+      const propRowColor = (label, key, val) => {
+        const hexVal = val && val.startsWith('#') ? val : '#FFFFFF';
+        return `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">${label}</label>
+            <div class="flex items-center gap-2">
+              <input type="color" value="${hexVal}" oninput="updateElementProp('${el.id}', '${key}', this.value); this.nextElementSibling.value = this.value;"
+                     class="w-8 h-8 rounded-lg cursor-pointer bg-slate-950 border border-slate-700 p-0.5 shrink-0" />
+              <input type="text" value="${escapeHtml(val)}" onchange="updateElementProp('${el.id}', '${key}', this.value)"
+                     class="flex-1 bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700" />
+            </div>
+          </div>
+        `;
+      };
+
+      const propRowNumber = (label, key, val, min, max, step = 1) => `
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">${label}</label>
+          <input type="number" min="${min}" max="${max}" step="${step}" value="${val}"
+                 oninput="updateElementProp('${el.id}', '${key}', Number(this.value))"
+                 class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700 focus:border-[#0093A4] outline-none" />
+        </div>
+      `;
+
+      let html = `
+        <div class="pb-2.5 border-b border-slate-800 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#00b4c8]">${meta?.label || el.type}</span>
+            <h3 class="text-sm font-mono font-bold text-white">${el.id}</h3>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${el.type}</span>
+        </div>
+
+        <!-- ID Field -->
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-400 mb-1">Element ID</label>
+          <input type="text" value="${escapeHtml(el.id)}" onchange="renameElementId('${el.id}', this.value)"
+                 class="w-full bg-slate-950 text-xs font-mono text-[#00b4c8] px-3 py-2 rounded-lg border border-slate-700 focus:border-[#0093A4] outline-none" />
+        </div>
+      `;
+
+      // Type-specific content fields
+      if ('text' in p && el.type !== 'card') {
+        html += propRowText('Text', 'text', p.text);
+      }
+      if ('placeholder' in p) {
+        html += propRowText('Placeholder', 'placeholder', p.placeholder);
+      }
+      if ('options' in p) {
+        html += propRowText('Options (Comma-Separated)', 'options', p.options);
+      }
+      if ('symbol' in p) {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">SF Symbol Icon</label>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${Object.keys(SF_SYMBOLS).map(sym => `
+                <button type="button" onclick="updateElementProp('${el.id}', 'symbol', '${sym}'); renderProperties();"
+                        class="p-2 rounded-lg border flex items-center justify-center ${p.symbol === sym ? 'bg-[#0093A4]/20 border-[#0093A4] text-[#00b4c8]' : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'}">
+                  ${renderSfSymbol(sym, 16, 'currentColor')}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (el.type === 'tabbar') {
+        html += propRowText('Tab 1 Label', 'tab1Text', p.tab1Text);
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tab 1 Target Screen</label>
+            <select onchange="updateElementProp('${el.id}', 'tab1Screen', this.value)" class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-2 rounded-lg border border-slate-700">
+              ${appState.screens.map(s => `<option value="${s.id}" ${p.tab1Screen === s.id ? 'selected' : ''}>${s.id}</option>`).join('')}
+            </select>
+          </div>
+        `;
+        html += propRowText('Tab 2 Label', 'tab2Text', p.tab2Text);
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tab 2 Target Screen</label>
+            <select onchange="updateElementProp('${el.id}', 'tab2Screen', this.value)" class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-2 rounded-lg border border-slate-700">
+              ${appState.screens.map(s => `<option value="${s.id}" ${p.tab2Screen === s.id ? 'selected' : ''}>${s.id}</option>`).join('')}
+            </select>
+          </div>
+        `;
+        html += propRowText('Tab 3 Label', 'tab3Text', p.tab3Text);
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Tab 3 Target Screen</label>
+            <select onchange="updateElementProp('${el.id}', 'tab3Screen', this.value)" class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-2 rounded-lg border border-slate-700">
+              ${appState.screens.map(s => `<option value="${s.id}" ${p.tab3Screen === s.id ? 'selected' : ''}>${s.id}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      // 2D Geometry Grid (X, Y, Width, Height)
+      html += `
+        <div class="pt-2 border-t border-slate-800">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Position &amp; Size (pt)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-0.5">X position</label>
+              <input id="prop-input-x" type="number" value="${el.x}" oninput="updateElementGeometry('${el.id}', 'x', this.value)"
+                     class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-0.5">Y position</label>
+              <input id="prop-input-y" type="number" value="${el.y}" oninput="updateElementGeometry('${el.id}', 'y', this.value)"
+                     class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-0.5">Width</label>
+              <input id="prop-input-w" type="number" value="${el.w}" oninput="updateElementGeometry('${el.id}', 'w', this.value)"
+                     class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-0.5">Height</label>
+              <input id="prop-input-h" type="number" value="${el.h}" oninput="updateElementGeometry('${el.id}', 'h', this.value)"
+                     class="w-full bg-slate-950 text-xs font-mono text-white px-2.5 py-1.5 rounded-lg border border-slate-700" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Colors & Appearance
+      html += `<div class="pt-2 border-t border-slate-800 space-y-2.5">`;
+      if ('useAppAccent' in p) {
+        html += `
+          <div class="flex items-center justify-between bg-slate-950/70 px-3 py-2 rounded-lg border border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${appState.appAccentColor};"></span>
+              <span class="text-[11px] font-semibold text-slate-200">Use App Accent Color</span>
+            </div>
+            <input type="checkbox" ${p.useAppAccent ? 'checked' : ''}
+                   onchange="updateElementProp('${el.id}', 'useAppAccent', this.checked); renderProperties();"
+                   class="w-4 h-4 accent-[#0093A4] cursor-pointer" />
+          </div>
+        `;
+      }
+      if ('textColor' in p && !(p.useAppAccent && (el.type === 'image' || el.type === 'label'))) {
+        html += propRowColor('Text / Icon Color', 'textColor', p.textColor);
+      }
+      if ('bgColor' in p && !(p.useAppAccent && el.type === 'button')) {
+        html += propRowColor('Background Color', 'bgColor', p.bgColor);
+      }
+      if ('accentColor' in p && !p.useAppAccent) {
+        html += propRowColor('Custom Accent Color', 'accentColor', p.accentColor);
+      }
+
+      if ('cornerRadius' in p || 'borderWidth' in p) {
+        html += `<div class="grid grid-cols-2 gap-2">`;
+        if ('cornerRadius' in p) html += propRowNumber('Corner Radius', 'cornerRadius', p.cornerRadius, 0, 100);
+        if ('borderWidth' in p) html += propRowNumber('Border Width', 'borderWidth', p.borderWidth, 0, 12);
+        html += `</div>`;
+      }
+      if ('borderColor' in p && p.borderWidth > 0) {
+        html += propRowColor('Border Color', 'borderColor', p.borderColor);
+      }
+      if (el.type === 'progress') {
+        html += propRowNumber('Progress (0.0 - 1.0)', 'value', p.value, 0, 1, 0.05);
+      }
+      if (el.type === 'slider') {
+        html += propRowNumber('Default Value', 'value', p.value, p.min, p.max, 1);
+      }
+      html += `</div>`;
+
+      // Interactive Event / Action (for Buttons & NavBars)
+      if ('actionType' in p) {
+        html += `
+          <div class="pt-2 border-t border-slate-800 space-y-2.5">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-400">On Click Action (Run Mode)</span>
+            <div>
+              <select onchange="updateElementProp('${el.id}', 'actionType', this.value); renderProperties();"
+                      class="w-full bg-slate-950 text-xs text-white px-3 py-2 rounded-lg border border-slate-700">
+                <option value="none" ${p.actionType === 'none' ? 'selected' : ''}>None</option>
+                <option value="screen" ${p.actionType === 'screen' ? 'selected' : ''}>Navigate to Screen (setScreen)</option>
+                <option value="alert" ${p.actionType === 'alert' ? 'selected' : ''}>Show iOS Alert Dialog</option>
+                <option value="increment" ${p.actionType === 'increment' ? 'selected' : ''}>Increment @State Counter</option>
+              </select>
+            </div>
+            ${p.actionType === 'screen' ? `
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Target Screen</label>
+                <select onchange="updateElementProp('${el.id}', 'targetScreen', this.value)"
+                        class="w-full bg-slate-950 text-xs font-mono text-white px-3 py-2 rounded-lg border border-slate-700">
+                  ${screenOptionsHtml}
+                </select>
+              </div>
+            ` : ''}
+            ${p.actionType === 'alert' ? `
+              ${propRowText('Alert Title', 'alertTitle', p.alertTitle)}
+              ${propRowText('Alert Message', 'alertMessage', p.alertMessage)}
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // Duplicate & Delete Footer Actions
+      html += `
+        <div class="pt-4 border-t border-slate-800 grid grid-cols-2 gap-2">
+          <button onclick="duplicateElement('${el.id}')" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+            Duplicate
+          </button>
+          <button onclick="deleteElement('${el.id}')" class="py-2 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-xs font-semibold border border-red-500/30 transition">
+            Delete
+          </button>
+        </div>
+      `;
+
+      panel.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 9. REAL-TIME MULTI-SCREEN SWIFTUI CODE GENERATOR (ContentView.swift)
+    // =========================================================================
+    function hexToSwiftColor(hex) {
+      if (!hex || hex === 'transparent') return 'Color.clear';
+      if (!hex.startsWith('#')) return '.accentColor';
+      return `Color(hex: "${hex.toUpperCase()}")`;
+    }
+
+    function generateSwiftUICode() {
+      let stateVars = [];
+      let alerts = [];
+      let needsCounter = false;
+
+      if (appState.showBottomMenuBar) {
+        stateVars.push(`@State private var selectedTab: String = "${appState.screens[0].id}"`);
+      } else if (appState.screens.length > 1) {
+        stateVars.push(`@State private var currentScreen: String = "${appState.screens[0].id}"`);
+      }
+
+      appState.screens.forEach(scr => {
+        scr.elements.forEach(el => {
+          const p = el.props;
+          if (el.type === 'textfield') {
+            stateVars.push(`@State private var ${el.id}Text: String = ""`);
+          } else if (el.type === 'toggle') {
+            stateVars.push(`@State private var ${el.id}IsOn: Bool = ${p.isOn}`);
+          } else if (el.type === 'slider') {
+            stateVars.push(`@State private var ${el.id}Value: Double = ${p.value}`);
+          } else if (el.type === 'picker') {
+            stateVars.push(`@State private var ${el.id}Selection: Int = ${p.selectedIndex}`);
+          } else if (p.actionType === 'increment') {
+            needsCounter = true;
+          } else if (p.actionType === 'alert') {
+            stateVars.push(`@State private var show_${el.id}_alert: Bool = false`);
+            alerts.push(
+              `        .alert("${escapeSwift(p.alertTitle)}", isPresented: $show_${el.id}_alert) {\n` +
+              `            Button("OK", role: .cancel) { }\n` +
+              `        } message: {\n` +
+              `            Text("${escapeSwift(p.alertMessage)}")\n` +
+              `        }`
+            );
+          }
+        });
+      });
+
+      if (needsCounter) {
+        stateVars.unshift(`@State private var counter: Int = 0`);
+      }
+
+      const renderSwiftElement = (el, indent) => {
+        const p = el.props;
+        const centerX = Math.round(el.x + el.w / 2);
+        const centerY = Math.round(el.y + el.h / 2);
+        const swiftBg = (p.useAppAccent && el.type === 'button') ? 'Color.accentColor' : hexToSwiftColor(p.bgColor);
+        const swiftTint = p.useAppAccent ? 'Color.accentColor' : hexToSwiftColor(p.accentColor);
+        const swiftFg = (p.useAppAccent && (el.type === 'image' || el.type === 'label')) ? 'Color.accentColor' : hexToSwiftColor(p.textColor);
+        let lines = [];
+
+        switch (el.type) {
+          case 'button': {
+            let actionBody = `// Action for ${el.id}`;
+            if (p.actionType === 'screen') {
+              actionBody = appState.showBottomMenuBar
+                ? `selectedTab = "${p.targetScreen}"`
+                : `currentScreen = "${p.targetScreen}"`;
+            }
+            if (p.actionType === 'increment') actionBody = `counter += 1`;
+            if (p.actionType === 'alert') actionBody = `show_${el.id}_alert = true`;
+
+            const lbl = p.text.replace(/\{counter\}/g, '\\(counter)');
+            lines.push(`${indent}Button("${escapeSwift(lbl)}") {`);
+            lines.push(`${indent}    ${actionBody}`);
+            lines.push(`${indent}}`);
+            lines.push(`${indent}.font(.system(size: ${p.fontSize}, weight: .${p.fontWeight}))`);
+            lines.push(`${indent}.foregroundStyle(${hexToSwiftColor(p.textColor)})`);
+            lines.push(`${indent}.frame(width: ${el.w}, height: ${el.h})`);
+            lines.push(`${indent}.background(${swiftBg})`);
+            lines.push(`${indent}.clipShape(RoundedRectangle(cornerRadius: ${p.cornerRadius}))`);
+            break;
+          }
+
+          case 'textfield': {
+            const kind = p.isSecure ? 'SecureField' : 'TextField';
+            lines.push(`${indent}${kind}("${escapeSwift(p.placeholder)}", text: $${el.id}Text)`);
+            lines.push(`${indent}    .font(.system(size: ${p.fontSize}, weight: .${p.fontWeight}))`);
+            lines.push(`${indent}    .foregroundStyle(${hexToSwiftColor(p.textColor)})`);
+            lines.push(`${indent}    .padding(.horizontal, 12)`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            lines.push(`${indent}    .background(${hexToSwiftColor(p.bgColor)})`);
+            lines.push(`${indent}    .clipShape(RoundedRectangle(cornerRadius: ${p.cornerRadius}))`);
+            break;
+          }
+
+          case 'label': {
+            const lbl = p.text.replace(/\{counter\}/g, '\\(counter)');
+            const alignSwift = p.textAlign === 'center' ? '.center' : (p.textAlign === 'right' ? '.trailing' : '.leading');
+            lines.push(`${indent}Text("${escapeSwift(lbl)}")`);
+            lines.push(`${indent}    .font(.system(size: ${p.fontSize}, weight: .${p.fontWeight}))`);
+            lines.push(`${indent}    .foregroundStyle(${swiftFg})`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h}, alignment: ${alignSwift})`);
+            if (p.bgColor !== 'transparent') {
+              lines.push(`${indent}    .background(${hexToSwiftColor(p.bgColor)})`);
+            }
+            break;
+          }
+
+          case 'picker': {
+            const opts = (p.options || 'Option 1, Option 2').split(',').map(s => s.trim()).filter(Boolean);
+            lines.push(`${indent}Picker("${el.id}", selection: $${el.id}Selection) {`);
+            opts.forEach((opt, i) => {
+              lines.push(`${indent}    Text("${escapeSwift(opt)}").tag(${i})`);
+            });
+            lines.push(`${indent}}`);
+            lines.push(`${indent}.pickerStyle(.menu)`);
+            lines.push(`${indent}.frame(width: ${el.w}, height: ${el.h})`);
+            lines.push(`${indent}.background(${hexToSwiftColor(p.bgColor)})`);
+            lines.push(`${indent}.clipShape(RoundedRectangle(cornerRadius: ${p.cornerRadius}))`);
+            break;
+          }
+
+          case 'toggle': {
+            lines.push(`${indent}Toggle("${escapeSwift(p.text)}", isOn: $${el.id}IsOn)`);
+            lines.push(`${indent}    .font(.system(size: ${p.fontSize}, weight: .${p.fontWeight}))`);
+            lines.push(`${indent}    .tint(${swiftTint})`);
+            lines.push(`${indent}    .padding(.horizontal, 12)`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            lines.push(`${indent}    .background(${hexToSwiftColor(p.bgColor)})`);
+            lines.push(`${indent}    .clipShape(RoundedRectangle(cornerRadius: ${p.cornerRadius}))`);
+            break;
+          }
+
+          case 'slider': {
+            lines.push(`${indent}Slider(value: $${el.id}Value, in: ${p.min}...${p.max})`);
+            lines.push(`${indent}    .tint(${swiftTint})`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            break;
+          }
+
+          case 'image': {
+            const iconSz = Math.round(Math.min(el.w, el.h) * 0.72);
+            lines.push(`${indent}Image(systemName: "${p.symbol}")`);
+            lines.push(`${indent}    .resizable()`);
+            lines.push(`${indent}    .scaledToFit()`);
+            lines.push(`${indent}    .frame(width: ${iconSz}, height: ${iconSz})`);
+            lines.push(`${indent}    .foregroundStyle(${swiftFg})`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            break;
+          }
+
+          case 'navbar': {
+            lines.push(`${indent}HStack {`);
+            lines.push(`${indent}    Spacer()`);
+            lines.push(`${indent}    Text("${escapeSwift(p.text)}")`);
+            lines.push(`${indent}        .font(.system(size: ${p.fontSize}, weight: .${p.fontWeight}))`);
+            lines.push(`${indent}    Spacer()`);
+            lines.push(`${indent}    Image(systemName: "${p.trailingSymbol}")`);
+            lines.push(`${indent}        .foregroundStyle(${swiftTint})`);
+            lines.push(`${indent}}`);
+            lines.push(`${indent}.padding(.horizontal, 16)`);
+            lines.push(`${indent}.frame(width: ${el.w}, height: ${el.h})`);
+            lines.push(`${indent}.background(${hexToSwiftColor(p.bgColor)})`);
+            break;
+          }
+
+          case 'card': {
+            lines.push(`${indent}RoundedRectangle(cornerRadius: ${p.cornerRadius})`);
+            lines.push(`${indent}    .fill(${hexToSwiftColor(p.bgColor)})`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            break;
+          }
+
+          case 'divider': {
+            lines.push(`${indent}Divider()`);
+            lines.push(`${indent}    .frame(width: ${el.w})`);
+            break;
+          }
+
+          case 'progress': {
+            lines.push(`${indent}ProgressView(value: ${p.value})`);
+            lines.push(`${indent}    .tint(${swiftTint})`);
+            lines.push(`${indent}    .frame(width: ${el.w}, height: ${el.h})`);
+            break;
+          }
+        }
+
+        if (p.borderWidth > 0 && el.type !== 'navbar') {
+          lines.push(`${indent}.overlay(RoundedRectangle(cornerRadius: ${p.cornerRadius}).stroke(${hexToSwiftColor(p.borderColor)}, lineWidth: ${p.borderWidth}))`);
+        }
+        lines.push(`${indent}.position(x: ${centerX}, y: ${centerY})`);
+        return lines.join('\n');
+      };
+
+      const renderScreenZStack = (scr, indent) => {
+        let out = `${indent}ZStack {\n`;
+        out += `${indent}    ${hexToSwiftColor(scr.bgColor)}.ignoresSafeArea()\n\n`;
+        if (scr.elements.length === 0) {
+          out += `${indent}    Text("Empty ${scr.id}")\n${indent}        .foregroundStyle(.secondary)\n`;
+        } else {
+          out += scr.elements.map(el => renderSwiftElement(el, indent + '    ')).join('\n\n') + '\n';
+        }
+        out += `${indent}}`;
+        return out;
+      };
+
+      let code = `//\n//  ContentView.swift\n//  Generated with Flightforge (${sanitizeProjectFilename(appState.projectName)})\n//\n\nimport SwiftUI\n\nstruct ContentView: View {\n`;
+      if (stateVars.length > 0) {
+        code += stateVars.map(v => `    ${v}`).join('\n') + '\n\n';
+      }
+
+      code += `    var body: some View {\n`;
+      if (appState.showBottomMenuBar) {
+        code += `        TabView(selection: $selectedTab) {\n`;
+        appState.screens.forEach(scr => {
+          code += renderScreenZStack(scr, '            ') + '\n';
+          code += `            .tabItem {\n`;
+          code += `                Label("${escapeSwift(scr.tabTitle || scr.id)}", systemImage: "${scr.tabIcon || 'house.fill'}")\n`;
+          code += `            }\n`;
+          code += `            .tag("${scr.id}")\n\n`;
+        });
+        code += `        }\n`;
+        code += `        .tint(Color(hex: "${appState.appAccentColor}"))\n`;
+      } else if (appState.screens.length === 1) {
+        code += renderScreenZStack(appState.screens[0], '        ') + '\n';
+        code += `        .tint(Color(hex: "${appState.appAccentColor}"))\n`;
+      } else {
+        code += `        Group {\n`;
+        appState.screens.forEach((scr, idx) => {
+          const cond = idx === 0 ? `if currentScreen == "${scr.id}"` : `else if currentScreen == "${scr.id}"`;
+          code += `            ${cond} {\n`;
+          code += renderScreenZStack(scr, '                ') + '\n';
+          code += `            }\n`;
+        });
+        code += `        }\n`;
+        code += `        .tint(Color(hex: "${appState.appAccentColor}"))\n`;
+      }
+
+      if (alerts.length > 0) {
+        code += alerts.join('\n') + '\n';
+      }
+
+      code += `    }\n}\n\n`;
+      code += `extension Color {\n`;
+      code += `    init(hex: String) {\n`;
+      code += `        let clean = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)\n`;
+      code += `        var int: UInt64 = 0\n`;
+      code += `        Scanner(string: clean).scanHexInt64(&int)\n`;
+      code += `        let r = Double((int >> 16) & 0xFF) / 255.0\n`;
+      code += `        let g = Double((int >> 8) & 0xFF) / 255.0\n`;
+      code += `        let b = Double(int & 0xFF) / 255.0\n`;
+      code += `        self.init(red: r, green: g, blue: b)\n`;
+      code += `    }\n`;
+      code += `}\n\n`;
+      code += `#Preview {\n    ContentView()\n}\n`;
+      return code;
+    }
+
+    function renderSwiftCode() {
+      const codeEl = document.getElementById('swift-code-output');
+      const raw = generateSwiftUICode();
+      let escaped = escapeHtml(raw);
+      escaped = escaped.replace(/(&quot;.*?&quot;)/g, '<span class="text-[#FC6A5D]">$1</span>');
+      escaped = escaped.replace(/(\/\/.*)/g, '<span class="text-[#6C7986]">$1</span>');
+      escaped = escaped.replace(/\b(import|struct|extension|init|var|let|some|private|in|true|false|if|else)\b/g, '<span class="text-[#FC5FA3] font-medium">$1</span>');
+      escaped = escaped.replace(/(@State|#Preview)/g, '<span class="text-[#FC5FA3] font-medium">$1</span>');
+      escaped = escaped.replace(/\b(View|String|Bool|Double|Int|UInt64|Scanner|CharacterSet|TabView|Label|ZStack|HStack|VStack|Group|Text|Button|TextField|SecureField|Toggle|Slider|Picker|Image|ProgressView|Divider|RoundedRectangle|Color)\b/g, '<span class="text-[#5DD8FF]">$1</span>');
+      codeEl.innerHTML = escaped;
+    }
+
+    // =========================================================================
+    // 10. VIEWPORT SCALING, MODES, CLIPBOARD & UTILITIES
+    // =========================================================================
+    function fitIphoneToViewport() {
+      const container = document.getElementById('iphone-scale-container');
+      const chassis = document.getElementById('iphone-chassis');
+      if (!container || !chassis) return;
+      const availW = container.clientWidth - 16;
+      const availH = container.clientHeight - 12;
+      const scale = Math.min(1, availW / 414, availH / 868);
+      chassis.style.transform = `scale(${Math.max(0.45, scale)})`;
+    }
+
+    window.addEventListener('resize', fitIphoneToViewport);
+
+    function setMode(mode) {
+      appState.mode = mode;
+      const btnDesign = document.getElementById('btn-mode-design');
+      const btnRun = document.getElementById('btn-mode-run');
+      const pill = document.getElementById('status-mode-pill');
+
+      if (mode === 'design') {
+        btnDesign.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-[#0093A4] text-white shadow-sm';
+        btnRun.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white';
+        pill.textContent = 'Design Mode • 390 × 844 pt';
+        pill.className = 'px-3 py-1 rounded-full text-[11px] font-semibold bg-[#0093A4]/15 text-[#00b4c8] border border-[#0093A4]/40';
+      } else {
+        appState.runState.activeScreenId = appState.currentScreenId;
+        appState.runState.counter = 0;
+        appState.screens.forEach(s => {
+          s.elements.forEach(el => {
+            if (el.type === 'toggle') appState.runState.toggles[el.id] = el.props.isOn;
+            if (el.type === 'slider') appState.runState.sliders[el.id] = el.props.value;
+            if (el.type === 'picker') appState.runState.pickers[el.id] = el.props.selectedIndex;
+            if (el.type === 'textfield') appState.runState.inputs[el.id] = '';
+          });
+        });
+
+        btnRun.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all bg-amber-500 text-slate-950 shadow-sm';
+        btnDesign.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all text-slate-400 hover:text-white';
+        pill.textContent = 'Running App • Interactive Simulator';
+        pill.className = 'px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/40';
+      }
+
+      renderAll();
+    }
+
+    function toggleSnapGrid() {
+      appState.snapToGrid = !appState.snapToGrid;
+      const btn = document.getElementById('btn-snap');
+      if (appState.snapToGrid) {
+        btn.className = 'hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-[#0093A4]/60 text-[#00b4c8] text-xs font-medium transition';
+      } else {
+        btn.className = 'hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-xs font-medium transition';
+      }
+      renderCanvas();
+    }
+
+    function toggleDeviceTheme() {
+      appState.deviceTheme = appState.deviceTheme === 'light' ? 'dark' : 'light';
+      const dot = document.getElementById('theme-indicator-dot');
+      const label = document.getElementById('theme-label');
+      const scr = getCurrentScreen();
+
+      if (appState.deviceTheme === 'dark') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 border border-slate-600';
+        label.textContent = 'Dark';
+        if (scr.bgColor === '#F8FAFC') scr.bgColor = '#000000';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 border border-slate-600';
+        label.textContent = 'Light';
+        if (scr.bgColor === '#000000') scr.bgColor = '#F8FAFC';
+      }
+      renderAll();
+    }
+
+    function setRightTab(tab) {
+      appState.rightTab = tab;
+      const tabProps = document.getElementById('tab-properties');
+      const tabCode = document.getElementById('tab-code');
+      const panelProps = document.getElementById('panel-properties');
+      const panelCode = document.getElementById('panel-code');
+
+      if (tab === 'properties') {
+        tabProps.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#0093A4] text-white shadow-sm transition';
+        tabCode.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition';
+        panelProps.classList.remove('hidden');
+        panelCode.classList.add('hidden');
+      } else {
+        tabCode.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm transition';
+        tabProps.className = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition';
+        panelCode.classList.remove('hidden');
+        panelProps.classList.add('hidden');
+        renderSwiftCode();
+      }
+    }
+
+    function switchMobilePane(pane) {
+      ['toolbox', 'canvas', 'workspace'].forEach(p => {
+        const el = document.getElementById('pane-' + p);
+        const tab = document.getElementById('mob-tab-' + p);
+        if (p === pane) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+          tab.classList.add('border-[#0093A4]', 'text-white');
+          tab.classList.remove('border-transparent', 'text-slate-400');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+          tab.classList.remove('border-[#0093A4]', 'text-white');
+          tab.classList.add('border-transparent', 'text-slate-400');
+        }
+      });
+      if (pane === 'canvas') fitIphoneToViewport();
+    }
+
+    function copySwiftCode() {
+      const code = generateSwiftUICode();
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('ContentView.swift copied to clipboard!');
+        const lbl = document.getElementById('header-copy-label');
+        if (lbl) {
+          lbl.textContent = 'Copied!';
+          setTimeout(() => { lbl.textContent = 'Copy Swift'; }, 1800);
+        }
+      } catch (err) {
+        showToast('Unable to copy code');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadSwiftFile() {
+      const code = generateSwiftUICode();
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ContentView.swift';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded ContentView.swift');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeSwift(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function renderAll() {
+      renderScreenDropdown();
+      renderCanvas();
+      renderProperties();
+      renderSwiftCode();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderToolbox();
+      syncProjectNameInput();
+      markDirty(false);
+      saveHistory();
+      renderAll();
+      fitIphoneToViewport();
+    });
+  </script>
+</body>
+</html>
