@@ -2,6 +2,7 @@
 Hey! Welcome to the doodlecloud.xyz respository! This is my hub for sharing art, games, and even more using github pages!
 # who i am
 i'm just a dude who makes web content and codes. 
+that's it (lol)
 # forking rules and more
 
 ////DO NOT COPY OR REDISTRIBUTE THIS FILE UNDER ANY CIRCUMSTANCES EXCEPT WHEN FORKING!///
