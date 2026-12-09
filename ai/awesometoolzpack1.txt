@@ -1,0 +1,2360 @@
+(function (Scratch) {
+  'use strict';
+
+  if (!Scratch.extensions.unsandboxed) {
+    throw new Error('Awesome Toolz Pack 1 must run unsandboxed.');
+  }
+
+  // --- CATEGORY ICONS (Base64 Data URIs) ---
+  const categoryIcons = {
+    system: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+    utils: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>',
+    math: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
+    text: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M5 4v3h5.5v12h3V7H19V4H5z"/></svg>',
+    input: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M13 1.07V3h2.07c3.06 0 5.86 1.56 7.43 4.15l-1.7 1.02C19.47 6.07 17.34 4.8 15.07 4.8H13v2.07L9.83 3.92 13 1.07zM4 15c0-3.86 3.14-7 7-7h2v2h-2c-2.76 0-5 2.24-5 5s2.24 5 5 5h2v2h-2c-3.86 0-7-3.14-7-7z"/></svg>',
+    visuals: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+    color: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.3c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.22 19.58 10.57 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>',
+    audio: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>'
+  };
+
+  class AwesomeToolzPack1 {
+    constructor() {
+      this.lastFrameTime = performance.now();
+      this.fps = 60;
+      this.startTime = performance.now();
+
+      if (Scratch.vm && Scratch.vm.runtime) {
+        Scratch.vm.runtime.on('BEFORE_EXECUTE', () => {
+          const now = performance.now();
+          const dt = now - this.lastFrameTime;
+          if (dt > 0) {
+            this.fps = Math.round(1000 / dt);
+          }
+          this.lastFrameTime = now;
+        });
+      }
+
+      this.mouseSpeed = 0;
+      this.lastMouseX = 0;
+      this.lastMouseY = 0;
+      this.lastMouseTime = performance.now();
+      this.isMouseMovingFlag = false;
+      this.mouseMoveTimeout = null;
+      this.pressedKeys = new Set();
+      this.selectedVoiceIndex = 0;
+
+      this.wasOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      this.onlineStatusChangedFlag = false;
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('mousemove', (e) => {
+          const now = performance.now();
+          const dt = (now - this.lastMouseTime) / 1000;
+          if (dt > 0) {
+            const dx = e.clientX - this.lastMouseX;
+            const dy = e.clientY - this.lastMouseY;
+            const dist = Math.hypot(dx, dy);
+            this.mouseSpeed = Math.round(dist / dt);
+          }
+          this.lastMouseX = e.clientX;
+          this.lastMouseY = e.clientY;
+          this.lastMouseTime = now;
+
+          this.isMouseMovingFlag = true;
+          clearTimeout(this.mouseMoveTimeout);
+          this.mouseMoveTimeout = setTimeout(() => {
+            this.isMouseMovingFlag = false;
+            this.mouseSpeed = 0;
+          }, 100);
+        });
+
+        window.addEventListener('keydown', (e) => {
+          this.pressedKeys.add(e.key.toLowerCase());
+          this.pressedKeys.add(e.code.toLowerCase());
+        });
+        window.addEventListener('keyup', (e) => {
+          this.pressedKeys.delete(e.key.toLowerCase());
+          this.pressedKeys.delete(e.code.toLowerCase());
+        });
+
+        const handleOnlineChange = () => {
+          this.onlineStatusChangedFlag = true;
+        };
+        window.addEventListener('online', handleOnlineChange);
+        window.addEventListener('offline', handleOnlineChange);
+      }
+
+      this._audioCtx = null;
+      this._initPerlin();
+    }
+
+    _getAudioContext() {
+      if (!this._audioCtx && typeof window !== 'undefined') {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this._audioCtx = new AudioCtx();
+        }
+      }
+      return this._audioCtx;
+    }
+
+    _initPerlin() {
+      this.p = new Uint8Array(512);
+      const perm = [
+        151,160,137,91,90,15,131,13,201,95,96,53,194,233,7,225,140,36,103,30,69,142,
+        8,99,37,240,21,10,23,190,6,148,247,120,234,75,0,26,197,62,94,252,219,203,117,
+        35,11,32,57,177,33,88,237,149,56,87,174,20,125,136,171,168,68,175,74,165,71,
+        134,139,48,27,166,77,146,158,231,83,111,229,122,60,211,133,230,220,105,92,41,
+        55,46,245,40,244,102,143,54,65,25,63,161,1,216,80,73,209,76,132,187,208,89,
+        18,169,200,196,135,130,116,188,159,86,164,100,109,198,173,186,3,64,52,217,226,
+        250,124,123,5,202,38,147,118,126,255,82,85,212,207,206,59,227,47,16,58,17,182,
+        189,28,42,223,183,170,213,119,248,152,2,44,154,163,70,221,153,101,155,167,43,
+        172,9,129,22,39,253,19,98,108,110,79,113,224,232,178,185,112,104,218,246,97,
+        228,251,34,242,193,238,210,144,12,191,179,162,241,81,51,145,235,249,14,239,
+        107,49,192,214,31,181,199,106,157,184,84,204,176,115,121,50,45,127,4,150,254,
+        138,236,205,93,222,114,67,29,24,72,243,141,128,195,78,66,215,61,156,180
+      ];
+      for (let i = 0; i < 256; i++) {
+        this.p[i] = perm[i];
+        this.p[256 + i] = perm[i];
+      }
+    }
+
+    _perlin2D(x, y) {
+      const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      const lerp = (t, a, b) => a + t * (b - a);
+      const grad = (hash, x, y) => {
+        const h = hash & 7;
+        const u = h < 4 ? x : y;
+        const v = h < 4 ? y : x;
+        return ((h & 1) === 0 ? u : -u) + ((h & 2) === 0 ? v : -v);
+      };
+
+      const X = Math.floor(x) & 255;
+      const Y = Math.floor(y) & 255;
+
+      x -= Math.floor(x);
+      y -= Math.floor(y);
+
+      const u = fade(x);
+      const v = fade(y);
+
+      const A = this.p[X] + Y;
+      const B = this.p[X + 1] + Y;
+
+      return lerp(
+        v,
+        lerp(u, grad(this.p[A], x, y), grad(this.p[B], x - 1, y)),
+        lerp(u, grad(this.p[A + 1], x, y - 1), grad(this.p[B + 1], x - 1, y - 1))
+      );
+    }
+
+    _getVoicesMenu() {
+      if (typeof speechSynthesis === 'undefined') return ['Default'];
+      const voices = speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return ['Default'];
+      return voices.map((v, i) => `${i + 1}: ${v.name} (${v.lang})`);
+    }
+
+    getInfo() {
+      return {
+        id: 'awesometoolzpack1',
+        name: 'Awesome Toolz Pack 1',
+        color1: '#4C97FF',
+        color2: '#3373CC',
+        blocks: [
+          // --- ENVIRONMENT & SYSTEM ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Environment & System' },
+          { opcode: 'getCurrentEmulator', blockType: Scratch.BlockType.REPORTER, text: 'current emulator', blockIconURI: categoryIcons.system },
+          { opcode: 'isBrowserFocused', blockType: Scratch.BlockType.BOOLEAN, text: 'is browser focused?', blockIconURI: categoryIcons.system },
+          { opcode: 'isTouchScreen', blockType: Scratch.BlockType.BOOLEAN, text: 'is device touch screen?', blockIconURI: categoryIcons.system },
+          { opcode: 'isDarkMode', blockType: Scratch.BlockType.BOOLEAN, text: 'is dark mode active?', blockIconURI: categoryIcons.system },
+          { opcode: 'getBrowserLanguage', blockType: Scratch.BlockType.REPORTER, text: 'user browser language', blockIconURI: categoryIcons.system },
+          {
+            opcode: 'getScreenResolution',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'screen resolution [DIMENSION]',
+            blockIconURI: categoryIcons.system,
+            arguments: { DIMENSION: { type: Scratch.ArgumentType.STRING, menu: 'dimensionMenu', defaultValue: 'width' } }
+          },
+          {
+            opcode: 'setFullscreen',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set stage fullscreen [STATE]',
+            blockIconURI: categoryIcons.system,
+            arguments: { STATE: { type: Scratch.ArgumentType.STRING, menu: 'fullscreenMenu', defaultValue: 'true' } }
+          },
+          { opcode: 'isDeviceOnline', blockType: Scratch.BlockType.BOOLEAN, text: 'is device online?', blockIconURI: categoryIcons.system },
+          { opcode: 'getOperatingSystem', blockType: Scratch.BlockType.REPORTER, text: 'operating system', blockIconURI: categoryIcons.system },
+          { opcode: 'getNetworkType', blockType: Scratch.BlockType.REPORTER, text: 'network connection type', blockIconURI: categoryIcons.system },
+          { opcode: 'isPWAInstalled', blockType: Scratch.BlockType.BOOLEAN, text: 'is running as installed PWA?', blockIconURI: categoryIcons.system },
+          { opcode: 'getDeviceMemory', blockType: Scratch.BlockType.REPORTER, text: 'device RAM (GB)', blockIconURI: categoryIcons.system },
+          { opcode: 'whenOnlineStatusChanges', blockType: Scratch.BlockType.HAT, text: 'when online status changes', blockIconURI: categoryIcons.system },
+          { opcode: 'getTimezoneName', blockType: Scratch.BlockType.REPORTER, text: 'user timezone name', blockIconURI: categoryIcons.system },
+          {
+            opcode: 'isScreenOrientation',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is screen orientation [ORIENT]?',
+            blockIconURI: categoryIcons.system,
+            arguments: { ORIENT: { type: Scratch.ArgumentType.STRING, menu: 'orientationMenu', defaultValue: 'portrait' } }
+          },
+
+          // --- UTILITIES, DATA & WEB ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Utilities, Data & Web' },
+          {
+            opcode: 'getValueFromJSON',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'get value of key [KEY] from JSON [JSON_STRING]',
+            blockIconURI: categoryIcons.utils,
+            arguments: {
+              KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'name' },
+              JSON_STRING: { type: Scratch.ArgumentType.STRING, defaultValue: '{"name": "Scratch"}' }
+            }
+          },
+          {
+            opcode: 'isValidJSON',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is [TEXT] valid JSON?',
+            blockIconURI: categoryIcons.utils,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: '{"key": "value"}' } }
+          },
+          { opcode: 'generateUUID', blockType: Scratch.BlockType.REPORTER, text: 'generate unique ID (UUID)', blockIconURI: categoryIcons.utils },
+          {
+            opcode: 'encodeBase64',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'encode [TEXT] to base64',
+            blockIconURI: categoryIcons.utils,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'Hello World' } }
+          },
+          {
+            opcode: 'decodeBase64',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'decode base64 [TEXT]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'SGVsbG8gV29ybGQ=' } }
+          },
+          {
+            opcode: 'copyToClipboard',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'copy [TEXT] to clipboard',
+            blockIconURI: categoryIcons.utils,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'Hello Scratch!' } }
+          },
+          { opcode: 'getClipboardText', blockType: Scratch.BlockType.REPORTER, text: 'clipboard text', blockIconURI: categoryIcons.utils },
+          {
+            opcode: 'openUrl',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'open URL [URL] in new tab',
+            blockIconURI: categoryIcons.utils,
+            arguments: { URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://penguinmod.com' } }
+          },
+          {
+            opcode: 'httpGetRequest',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'http get request to [URL]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://api.github.com' } }
+          },
+          {
+            opcode: 'getHttpStatus',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'fetch status code of [URL]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://api.github.com' } }
+          },
+          {
+            opcode: 'downloadTextFile',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'download text [TEXT] as file [FILENAME]',
+            blockIconURI: categoryIcons.utils,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'save_data_123' },
+              FILENAME: { type: Scratch.ArgumentType.STRING, defaultValue: 'save.txt' }
+            }
+          },
+          {
+            opcode: 'getLocalStorage',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'get local storage item [KEY]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'highscore' } }
+          },
+          {
+            opcode: 'setLocalStorage',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set local storage item [KEY] to [VALUE]',
+            blockIconURI: categoryIcons.utils,
+            arguments: {
+              KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'highscore' },
+              VALUE: { type: Scratch.ArgumentType.STRING, defaultValue: '100' }
+            }
+          },
+          {
+            opcode: 'encodeURIBlock',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'encode URL component [TEXT]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello world&foo=bar' } }
+          },
+          { opcode: 'copyCanvasToClipboard', blockType: Scratch.BlockType.COMMAND, text: 'copy canvas image to clipboard', blockIconURI: categoryIcons.utils },
+          {
+            opcode: 'readFromLocalStorageKey',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'get local storage [KEY] fallback [DEFAULT_VAL]',
+            blockIconURI: categoryIcons.utils,
+            arguments: {
+              KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'highscore' },
+              DEFAULT_VAL: { type: Scratch.ArgumentType.STRING, defaultValue: '0' }
+            }
+          },
+          {
+            opcode: 'fetchJsonFromUrl',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'fetch JSON key [KEY] from URL [URL]',
+            blockIconURI: categoryIcons.utils,
+            arguments: {
+              KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'title' },
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://jsonplaceholder.typicode.com/todos/1' }
+            }
+          },
+          {
+            opcode: 'copyImageUrlToClipboard',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'copy image from URL [URL] to clipboard',
+            blockIconURI: categoryIcons.utils,
+            arguments: { URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://scratch.mit.edu/favicon.ico' } }
+          },
+          {
+            opcode: 'getUrlQueryParam',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'get URL query parameter [PARAM]',
+            blockIconURI: categoryIcons.utils,
+            arguments: { PARAM: { type: Scratch.ArgumentType.STRING, defaultValue: 'user' } }
+          },
+
+          // --- MATH & LOGIC ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Math & Logic' },
+          {
+            opcode: 'isPrime',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is [NUM] prime?',
+            blockIconURI: categoryIcons.math,
+            arguments: { NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 7 } }
+          },
+          {
+            opcode: 'checkNumberProperty',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: '[NUM] is [PROPERTY]?',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2 },
+              PROPERTY: { type: Scratch.ArgumentType.STRING, menu: 'propertyMenu', defaultValue: 'even' }
+            }
+          },
+          {
+            opcode: 'getDistanceBetween',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'distance from x: [X1] y: [Y1] to x: [X2] y: [Y2]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              X1: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              Y1: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              X2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3 },
+              Y2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 4 }
+            }
+          },
+          {
+            opcode: 'clampNumber',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'clamp [NUM] between [MIN] and [MAX]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 15 },
+              MIN: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              MAX: { type: Scratch.ArgumentType.NUMBER, defaultValue: 10 }
+            }
+          },
+          {
+            opcode: 'lerpNumber',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'lerp from [A] to [B] by [FACTOR]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              A: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 100 },
+              FACTOR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0.1 }
+            }
+          },
+          {
+            opcode: 'mapRange',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'map [NUM] from [MIN1]..[MAX1] to [MIN2]..[MAX2]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 5 },
+              MIN1: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              MAX1: { type: Scratch.ArgumentType.NUMBER, defaultValue: 10 },
+              MIN2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              MAX2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 100 }
+            }
+          },
+          {
+            opcode: 'factorial',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'factorial of [NUM]',
+            blockIconURI: categoryIcons.math,
+            arguments: { NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 5 } }
+          },
+          {
+            opcode: 'degreesToRadians',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'convert [DEG] degrees to radians',
+            blockIconURI: categoryIcons.math,
+            arguments: { DEG: { type: Scratch.ArgumentType.NUMBER, defaultValue: 180 } }
+          },
+          {
+            opcode: 'radiansToDegrees',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'convert [RAD] radians to degrees',
+            blockIconURI: categoryIcons.math,
+            arguments: { RAD: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3.14159 } }
+          },
+          {
+            opcode: 'randomFloat',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'random decimal between [MIN] and [MAX]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              MIN: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              MAX: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 }
+            }
+          },
+          {
+            opcode: 'roundToDecimal',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'round [NUM] to [PLACES] decimal places',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3.14159 },
+              PLACES: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2 }
+            }
+          },
+          {
+            opcode: 'isPowerOfTwo',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is [NUM] a power of 2?',
+            blockIconURI: categoryIcons.math,
+            arguments: { NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 16 } }
+          },
+          {
+            opcode: 'gcdOfNumbers',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'GCD of [A] and [B]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              A: { type: Scratch.ArgumentType.NUMBER, defaultValue: 12 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 18 }
+            }
+          },
+          {
+            opcode: 'lcmOfNumbers',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'LCM of [A] and [B]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              A: { type: Scratch.ArgumentType.NUMBER, defaultValue: 4 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 6 }
+            }
+          },
+          {
+            opcode: 'normalizeVector',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'normalize vector x: [X] y: [Y] [COMPONENT]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              X: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3 },
+              Y: { type: Scratch.ArgumentType.NUMBER, defaultValue: 4 },
+              COMPONENT: { type: Scratch.ArgumentType.STRING, menu: 'dimensionMenu', defaultValue: 'width' }
+            }
+          },
+          {
+            opcode: 'bounceVector',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'bounce angle of incidence [INC] on surface normal [NORM]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              INC: { type: Scratch.ArgumentType.NUMBER, defaultValue: 45 },
+              NORM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 90 }
+            }
+          },
+          {
+            opcode: 'getPerlinNoise',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'perlin noise at x: [X] y: [Y]',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              X: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1.5 },
+              Y: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2.3 }
+            }
+          },
+          {
+            opcode: 'isPointInPolygon',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is point x: [PX] y: [PY] inside polygon vertices [VERTICES]?',
+            blockIconURI: categoryIcons.math,
+            arguments: {
+              PX: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              PY: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              VERTICES: { type: Scratch.ArgumentType.STRING, defaultValue: '-10,-10, 10,-10, 10,10, -10,10' }
+            }
+          },
+
+          // --- TEXT & STRINGS ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Text & Strings' },
+          {
+            opcode: 'replaceAllInText',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'replace all [SEARCH] with [REPLACE] in [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              SEARCH: { type: Scratch.ArgumentType.STRING, defaultValue: 'world' },
+              REPLACE: { type: Scratch.ArgumentType.STRING, defaultValue: 'there' },
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello world' }
+            }
+          },
+          {
+            opcode: 'trimWhitespace',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'trim whitespace from [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: '  hello world  ' } }
+          },
+          {
+            opcode: 'capitalizeWords',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'capitalize words in [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello world' } }
+          },
+          {
+            opcode: 'countOccurrences',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'count occurrences of [SUB] in [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              SUB: { type: Scratch.ArgumentType.STRING, defaultValue: 'l' },
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello world' }
+            }
+          },
+          {
+            opcode: 'removeFromString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'remove [SUB] from string: [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              SUB: { type: Scratch.ArgumentType.STRING, defaultValue: 'world' },
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello world' }
+            }
+          },
+          {
+            opcode: 'reverseString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'reverse string [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'apple' } }
+          },
+          {
+            opcode: 'pickRandomItem',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'pick random item from list [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'apple, banana, cherry' } }
+          },
+          {
+            opcode: 'formatCurrency',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'format number [NUM] as currency [SYMBOL]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1250 },
+              SYMBOL: { type: Scratch.ArgumentType.STRING, defaultValue: '$' }
+            }
+          },
+          {
+            opcode: 'repeatString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'repeat [TEXT] [TIMES] times',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'abc' },
+              TIMES: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3 }
+            }
+          },
+          {
+            opcode: 'isPalindrome',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is [TEXT] a palindrome?',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'racecar' } }
+          },
+          {
+            opcode: 'padString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'pad [TEXT] on [SIDE] to length [LEN] with [CHAR]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: '5' },
+              SIDE: { type: Scratch.ArgumentType.STRING, menu: 'padSideMenu', defaultValue: 'start' },
+              LEN: { type: Scratch.ArgumentType.NUMBER, defaultValue: 3 },
+              CHAR: { type: Scratch.ArgumentType.STRING, defaultValue: '0' }
+            }
+          },
+          {
+            opcode: 'slugifyString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'slugify text [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'Awesome Pack 1!' } }
+          },
+          {
+            opcode: 'countWords',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'count words in [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: { TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'The quick brown fox' } }
+          },
+          {
+            opcode: 'truncateWithEllipsis',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'truncate [TEXT] to length [LEN]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'Super long text string here' },
+              LEN: { type: Scratch.ArgumentType.NUMBER, defaultValue: 10 }
+            }
+          },
+          {
+            opcode: 'regexMatch',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'does [TEXT] match regex pattern [PATTERN]?',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'hello123world' },
+              PATTERN: { type: Scratch.ArgumentType.STRING, defaultValue: '\\d+' }
+            }
+          },
+          {
+            opcode: 'regexReplace',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'replace regex [PATTERN] with [REPLACE] in [TEXT]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              PATTERN: { type: Scratch.ArgumentType.STRING, defaultValue: '\\d+' },
+              REPLACE: { type: Scratch.ArgumentType.STRING, defaultValue: '***' },
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'user123' }
+            }
+          },
+          {
+            opcode: 'sortListString',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'sort list [TEXT] [MODE]',
+            blockIconURI: categoryIcons.text,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'banana, apple, cherry' },
+              MODE: { type: Scratch.ArgumentType.STRING, menu: 'sortMenu', defaultValue: 'alphabetical' }
+            }
+          },
+          {
+            opcode: 'csvToJson',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'convert CSV line [CSV] to JSON array',
+            blockIconURI: categoryIcons.text,
+            arguments: { CSV: { type: Scratch.ArgumentType.STRING, defaultValue: 'item1, item2, item3' } }
+          },
+
+          // --- INPUT & CONTROLS ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Input & Controls' },
+          { opcode: 'getMouseSpeed', blockType: Scratch.BlockType.REPORTER, text: 'mouse speed', blockIconURI: categoryIcons.input },
+          { opcode: 'isMouseMoving', blockType: Scratch.BlockType.BOOLEAN, text: 'is mouse moving?', blockIconURI: categoryIcons.input },
+          {
+            opcode: 'isAdvancedKeyPressed',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is advanced key [KEY] pressed down?',
+            blockIconURI: categoryIcons.input,
+            arguments: {
+              KEY: { type: Scratch.ArgumentType.STRING, menu: 'advancedKeyMenu', defaultValue: 'Shift' }
+            }
+          },
+          {
+            opcode: 'vibrateDevice',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'vibrate device for [MS] ms',
+            blockIconURI: categoryIcons.input,
+            arguments: { MS: { type: Scratch.ArgumentType.NUMBER, defaultValue: 200 } }
+          },
+          { opcode: 'getMouseAngle', blockType: Scratch.BlockType.REPORTER, text: 'angle to mouse', blockIconURI: categoryIcons.input },
+          {
+            opcode: 'isMouseInRect',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is mouse inside x1: [X1] y1: [Y1] x2: [X2] y2: [Y2]?',
+            blockIconURI: categoryIcons.input,
+            arguments: {
+              X1: { type: Scratch.ArgumentType.NUMBER, defaultValue: -50 },
+              Y1: { type: Scratch.ArgumentType.NUMBER, defaultValue: -50 },
+              X2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 50 },
+              Y2: { type: Scratch.ArgumentType.NUMBER, defaultValue: 50 }
+            }
+          },
+
+          // --- STAGE & VISUALS ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Stage & Visuals' },
+          { opcode: 'getFPS', blockType: Scratch.BlockType.REPORTER, text: 'FPS', blockIconURI: categoryIcons.visuals },
+          { opcode: 'getAspectRatio', blockType: Scratch.BlockType.REPORTER, text: 'window aspect ratio', blockIconURI: categoryIcons.visuals },
+          {
+            opcode: 'setCursorStyle',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'cursor style [STYLE]',
+            blockIconURI: categoryIcons.visuals,
+            arguments: {
+              STYLE: { type: Scratch.ArgumentType.STRING, menu: 'cursorStyleMenu', defaultValue: 'pointer' }
+            }
+          },
+          { opcode: 'getStageWidth', blockType: Scratch.BlockType.REPORTER, text: 'stage width', blockIconURI: categoryIcons.visuals },
+          { opcode: 'getStageHeight', blockType: Scratch.BlockType.REPORTER, text: 'stage height', blockIconURI: categoryIcons.visuals },
+          { opcode: 'isSpriteOffScreen', blockType: Scratch.BlockType.BOOLEAN, text: 'is sprite off-screen?', blockIconURI: categoryIcons.visuals },
+          {
+            opcode: 'pointTowardsMouseSmoothed',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'point towards mouse smoothed by [FACTOR]%',
+            blockIconURI: categoryIcons.visuals,
+            arguments: { FACTOR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 20 } }
+          },
+          {
+            opcode: 'getHexColorAt',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'hex code of pixel at x: [X] y: [Y]',
+            blockIconURI: categoryIcons.visuals,
+            arguments: {
+              X: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              Y: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 }
+            }
+          },
+          {
+            opcode: 'rgbToColor',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'rgb color from r: [R] g: [G] b: [B]',
+            blockIconURI: categoryIcons.visuals,
+            arguments: {
+              R: { type: Scratch.ArgumentType.NUMBER, defaultValue: 255 },
+              G: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 }
+            }
+          },
+          {
+            opcode: 'setCanvasFilter',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set canvas filter [FILTER]',
+            blockIconURI: categoryIcons.visuals,
+            arguments: { FILTER: { type: Scratch.ArgumentType.STRING, defaultValue: 'blur(5px)' } }
+          },
+          { opcode: 'clearCanvasFilter', blockType: Scratch.BlockType.COMMAND, text: 'clear canvas filters', blockIconURI: categoryIcons.visuals },
+          {
+            opcode: 'applyCssTransform',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set canvas CSS transform [TRANSFORM]',
+            blockIconURI: categoryIcons.visuals,
+            arguments: { TRANSFORM: { type: Scratch.ArgumentType.STRING, defaultValue: 'rotate(5deg) scale(1.05)' } }
+          },
+          {
+            opcode: 'flashScreenFx',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'flash screen color [COLOR] for [MS] ms',
+            blockIconURI: categoryIcons.visuals,
+            arguments: {
+              COLOR: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF0000' },
+              MS: { type: Scratch.ArgumentType.NUMBER, defaultValue: 200 }
+            }
+          },
+
+          // --- COLOR & CANVAS ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Color & Canvas' },
+          {
+            opcode: 'hexToRgb',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'hex [HEX] to RGB',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'rgbToHex',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'r: [R] g: [G] b: [B] to hex',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              R: { type: Scratch.ArgumentType.NUMBER, defaultValue: 255 },
+              G: { type: Scratch.ArgumentType.NUMBER, defaultValue: 87 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 51 }
+            }
+          },
+          {
+            opcode: 'invertHexColor',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'invert hex color [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'blendHexColors',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'blend color [HEX1] and [HEX2] by [FACTOR]%',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX1: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF0000' },
+              HEX2: { type: Scratch.ArgumentType.STRING, defaultValue: '#0000FF' },
+              FACTOR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 50 }
+            }
+          },
+          { opcode: 'getRandomHexColor', blockType: Scratch.BlockType.REPORTER, text: 'random hex color', blockIconURI: categoryIcons.color },
+          {
+            opcode: 'getColorLuminance',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'luminance of [HEX]%',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'isColorDark',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is color [HEX] dark?',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#121212' } }
+          },
+          {
+            opcode: 'hsvToRgb',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'hsv h: [H] s: [S]% v: [V]% to hex',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              H: { type: Scratch.ArgumentType.NUMBER, defaultValue: 14 },
+              S: { type: Scratch.ArgumentType.NUMBER, defaultValue: 80 },
+              V: { type: Scratch.ArgumentType.NUMBER, defaultValue: 100 }
+            }
+          },
+          {
+            opcode: 'setCanvasBackgroundColor',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set canvas background color to [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#181818' } }
+          },
+          {
+            opcode: 'extractRgbComponent',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'extract [CHANNEL] from [COLOR]',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              CHANNEL: { type: Scratch.ArgumentType.STRING, menu: 'rgbChannelMenu', defaultValue: 'red' },
+              COLOR: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' }
+            }
+          },
+          {
+            opcode: 'adjustHexBrightness',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'adjust brightness of [HEX] by [AMOUNT]%',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' },
+              AMOUNT: { type: Scratch.ArgumentType.NUMBER, defaultValue: 20 }
+            }
+          },
+          {
+            opcode: 'adjustHexSaturation',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'adjust saturation of [HEX] by [AMOUNT]%',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' },
+              AMOUNT: { type: Scratch.ArgumentType.NUMBER, defaultValue: -20 }
+            }
+          },
+          {
+            opcode: 'getComplementaryColor',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'complementary color of [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'hexToHsv',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'hex [HEX] to HSV',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'getContrastRatio',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'contrast ratio between [HEX1] and [HEX2]',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX1: { type: Scratch.ArgumentType.STRING, defaultValue: '#FFFFFF' },
+              HEX2: { type: Scratch.ArgumentType.STRING, defaultValue: '#000000' }
+            }
+          },
+          {
+            opcode: 'toGrayscale',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'grayscale of [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'generatePalette',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'generate [SCHEME] palette from [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              SCHEME: { type: Scratch.ArgumentType.STRING, menu: 'paletteSchemeMenu', defaultValue: 'analogous' },
+              HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' }
+            }
+          },
+          {
+            opcode: 'extractHsvComponent',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'extract [CHANNEL] from [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              CHANNEL: { type: Scratch.ArgumentType.STRING, menu: 'hsvChannelMenu', defaultValue: 'hue' },
+              HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' }
+            }
+          },
+          {
+            opcode: 'isHighContrast',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is high contrast between [HEX1] and [HEX2]?',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX1: { type: Scratch.ArgumentType.STRING, defaultValue: '#FFFFFF' },
+              HEX2: { type: Scratch.ArgumentType.STRING, defaultValue: '#000000' }
+            }
+          },
+          {
+            opcode: 'hexToDecimalColor',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'hex [HEX] to decimal color',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'mixColorsRgb',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'mix color [HEX1] and [HEX2] ratio [RATIO]%',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX1: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF0000' },
+              HEX2: { type: Scratch.ArgumentType.STRING, defaultValue: '#0000FF' },
+              RATIO: { type: Scratch.ArgumentType.NUMBER, defaultValue: 50 }
+            }
+          },
+          {
+            opcode: 'getDominantColorName',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'nearest color name of [HEX]',
+            blockIconURI: categoryIcons.color,
+            arguments: { HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' } }
+          },
+          {
+            opcode: 'rgbToHsv',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'rgb r: [R] g: [G] b: [B] to HSV',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              R: { type: Scratch.ArgumentType.NUMBER, defaultValue: 255 },
+              G: { type: Scratch.ArgumentType.NUMBER, defaultValue: 87 },
+              B: { type: Scratch.ArgumentType.NUMBER, defaultValue: 51 }
+            }
+          },
+          {
+            opcode: 'adjustHexLuminance',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'lighten/darken [HEX] by [AMOUNT]%',
+            blockIconURI: categoryIcons.color,
+            arguments: {
+              HEX: { type: Scratch.ArgumentType.STRING, defaultValue: '#FF5733' },
+              AMOUNT: { type: Scratch.ArgumentType.NUMBER, defaultValue: 15 }
+            }
+          },
+
+          // --- AUDIO & TIME ---
+          { blockType: Scratch.BlockType.LABEL, text: 'Audio & Time' },
+          { opcode: 'stopAllAudioElements', blockType: Scratch.BlockType.COMMAND, text: 'stop all HTML audio elements', blockIconURI: categoryIcons.audio },
+          { opcode: 'getTimeSinceLoad', blockType: Scratch.BlockType.REPORTER, text: 'time since page loaded (sec)', blockIconURI: categoryIcons.audio },
+          {
+            opcode: 'playSoundAtMidiNote',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'play sound [SOUND] at MIDI note [NOTE]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              SOUND: { type: Scratch.ArgumentType.SOUND },
+              NOTE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 60 }
+            }
+          },
+          { opcode: 'getRealTime24', blockType: Scratch.BlockType.REPORTER, text: 'real time (24hr)', blockIconURI: categoryIcons.audio },
+          { opcode: 'getRealTime12', blockType: Scratch.BlockType.REPORTER, text: 'real time (12hr)', blockIconURI: categoryIcons.audio },
+          { opcode: 'getCurrentTimestamp', blockType: Scratch.BlockType.REPORTER, text: 'current unix timestamp (ms)', blockIconURI: categoryIcons.audio },
+          {
+            opcode: 'getDaysInMonth',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'days in month [MONTH] of year [YEAR]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              MONTH: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2 },
+              YEAR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2026 }
+            }
+          },
+          {
+            opcode: 'setSpeechVoice',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'set speech voice to [VOICE]',
+            blockIconURI: categoryIcons.audio,
+            arguments: { VOICE: { type: Scratch.ArgumentType.STRING, menu: 'voicesMenu' } }
+          },
+          {
+            opcode: 'textToSpeechWeb',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'speak text [TEXT] with pitch [PITCH] and rate [RATE]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              TEXT: { type: Scratch.ArgumentType.STRING, defaultValue: 'Hello Scratchers!' },
+              PITCH: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 },
+              RATE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 }
+            }
+          },
+          { opcode: 'getTimezoneOffset', blockType: Scratch.BlockType.REPORTER, text: 'user timezone offset (minutes)', blockIconURI: categoryIcons.audio },
+          {
+            opcode: 'isLeapYear',
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: 'is year [YEAR] a leap year?',
+            blockIconURI: categoryIcons.audio,
+            arguments: { YEAR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2024 } }
+          },
+          { opcode: 'getFormattedDate', blockType: Scratch.BlockType.REPORTER, text: 'get formatted date string', blockIconURI: categoryIcons.audio },
+          {
+            opcode: 'calculateAge',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'age from birth year [YEAR] month [MONTH] day [DAY]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              YEAR: { type: Scratch.ArgumentType.NUMBER, defaultValue: 2010 },
+              MONTH: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 },
+              DAY: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 }
+            }
+          },
+          {
+            opcode: 'getDaysBetweenDates',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'days between date [DATE1] and [DATE2]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              DATE1: { type: Scratch.ArgumentType.STRING, defaultValue: '2026-01-01' },
+              DATE2: { type: Scratch.ArgumentType.STRING, defaultValue: '2026-12-31' }
+            }
+          },
+          {
+            opcode: 'fetchAudioDuration',
+            blockType: Scratch.BlockType.REPORTER,
+            text: 'duration of audio URL [URL] (sec)',
+            blockIconURI: categoryIcons.audio,
+            arguments: { URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://actions.google.com/sounds/v1/ambiences/rain_heavy.ogg' } }
+          },
+          {
+            opcode: 'generateBeepTone',
+            blockType: Scratch.BlockType.COMMAND,
+            text: 'play synth tone freq [FREQ] Hz for [MS] ms waveform [WAVE]',
+            blockIconURI: categoryIcons.audio,
+            arguments: {
+              FREQ: { type: Scratch.ArgumentType.NUMBER, defaultValue: 440 },
+              MS: { type: Scratch.ArgumentType.NUMBER, defaultValue: 300 },
+              WAVE: { type: Scratch.ArgumentType.STRING, menu: 'waveformMenu', defaultValue: 'sine' }
+            }
+          }
+        ],
+        menus: {
+          fullscreenMenu: { acceptReporters: true, items: ['true', 'false'] },
+          propertyMenu: {
+            acceptReporters: true,
+            items: ['even', 'odd', 'positive', 'negative', 'positive & even', 'positive & odd', 'negative & even', 'negative & odd']
+          },
+          advancedKeyMenu: {
+            acceptReporters: true,
+            items: ['Shift', 'Control', 'Alt', 'Meta', 'Tab', 'Escape', 'Backspace', 'Enter', 'CapsLock']
+          },
+          cursorStyleMenu: {
+            acceptReporters: true,
+            items: ['default', 'none', 'pointer', 'crosshair', 'grab', 'grabbing', 'text', 'wait', 'not-allowed']
+          },
+          dimensionMenu: { acceptReporters: true, items: ['width', 'height'] },
+          rgbChannelMenu: { acceptReporters: true, items: ['red', 'green', 'blue'] },
+          hsvChannelMenu: { acceptReporters: true, items: ['hue', 'saturation', 'value'] },
+          paletteSchemeMenu: { acceptReporters: true, items: ['analogous', 'triadic', 'monochromatic'] },
+          padSideMenu: { acceptReporters: true, items: ['start', 'end'] },
+          voicesMenu: { acceptReporters: true, items: '_getVoicesMenu' },
+          orientationMenu: { acceptReporters: true, items: ['portrait', 'landscape'] },
+          sortMenu: { acceptReporters: true, items: ['alphabetical', 'numeric', 'reverse'] },
+          waveformMenu: { acceptReporters: true, items: ['sine', 'square', 'sawtooth', 'triangle'] }
+        }
+      };
+    }
+
+    _parseHex(hexStr) {
+      let hex = Scratch.Cast.toString(hexStr).replace(/^#/, '');
+      if (hex.length === 3) {
+        hex = hex.split('').map((c) => c + c).join('');
+      }
+      if (hex.length !== 6) return [0, 0, 0];
+      const num = parseInt(hex, 16);
+      if (isNaN(num)) return [0, 0, 0];
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    _rgbToHexStr(r, g, b) {
+      const clamp = (v) => Math.min(255, Math.max(0, Math.round(v)));
+      const hexR = clamp(r).toString(16).padStart(2, '0');
+      const hexG = clamp(g).toString(16).padStart(2, '0');
+      const hexB = clamp(b).toString(16).padStart(2, '0');
+      return `#${hexR}${hexG}${hexB}`.toUpperCase();
+    }
+
+    _rgbToHsvObj(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      const s = max === 0 ? 0 : d / max;
+      const v = max;
+
+      if (max !== min) {
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h: Math.round(h * 360), s: Math.round(s * 100), v: Math.round(v * 100) };
+    }
+
+    _hsvToRgbObj(h, s, v) {
+      h = (h % 360) / 360;
+      s = Math.min(100, Math.max(0, s)) / 100;
+      v = Math.min(100, Math.max(0, v)) / 100;
+
+      let r = 0, g = 0, b = 0;
+      const i = Math.floor(h * 6);
+      const f = h * 6 - i;
+      const p = v * (1 - s);
+      const q = v * (1 - f * s);
+      const t = v * (1 - (1 - f) * s);
+
+      switch (i % 6) {
+        case 0: r = v; g = t; b = p; break;
+        case 1: r = q; g = v; b = p; break;
+        case 2: r = p; g = v; b = t; break;
+        case 3: r = p; g = q; b = v; break;
+        case 4: r = t; g = p; b = v; break;
+        case 5: r = v; g = p; b = q; break;
+      }
+
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    _getRelativeLuminance(r, g, b) {
+      const a = [r, g, b].map((v) => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+    }
+
+    getDeviceMemory() {
+      if (typeof navigator !== 'undefined' && navigator.deviceMemory) {
+        return navigator.deviceMemory;
+      }
+      return 4;
+    }
+
+    whenOnlineStatusChanges() {
+      if (this.onlineStatusChangedFlag) {
+        this.onlineStatusChangedFlag = false;
+        return true;
+      }
+      return false;
+    }
+
+    getTimezoneName() {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      } catch (e) {
+        return 'UTC';
+      }
+    }
+
+    isScreenOrientation(args) {
+      const target = Scratch.Cast.toString(args.ORIENT).toLowerCase();
+      if (typeof window === 'undefined') return target === 'landscape';
+      const isLandscape = window.innerWidth > window.innerHeight;
+      return target === 'landscape' ? isLandscape : !isLandscape;
+    }
+
+    async copyImageUrlToClipboard(args) {
+      const url = Scratch.Cast.toString(args.URL);
+      if (typeof fetch === 'undefined' || typeof navigator === 'undefined' || !navigator.clipboard) return;
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const item = new ClipboardItem({ [blob.type]: blob });
+        await navigator.clipboard.write([item]);
+      } catch (e) {}
+    }
+
+    getUrlQueryParam(args) {
+      const param = Scratch.Cast.toString(args.PARAM);
+      if (typeof window === 'undefined' || !window.location) return '';
+      const params = new URLSearchParams(window.location.search);
+      return params.get(param) || '';
+    }
+
+    normalizeVector(args) {
+      const x = Scratch.Cast.toNumber(args.X);
+      const y = Scratch.Cast.toNumber(args.Y);
+      const component = Scratch.Cast.toString(args.COMPONENT).toLowerCase();
+      const len = Math.hypot(x, y);
+      if (len === 0) return 0;
+      return component === 'height' ? y / len : x / len;
+    }
+
+    bounceVector(args) {
+      const inc = Scratch.Cast.toNumber(args.INC);
+      const norm = Scratch.Cast.toNumber(args.NORM);
+      const bounced = 2 * norm - inc - 180;
+      return (bounced % 360 + 360) % 360;
+    }
+
+    getPerlinNoise(args) {
+      const x = Scratch.Cast.toNumber(args.X);
+      const y = Scratch.Cast.toNumber(args.Y);
+      return parseFloat(this._perlin2D(x, y).toFixed(4));
+    }
+
+    isPointInPolygon(args) {
+      const px = Scratch.Cast.toNumber(args.PX);
+      const py = Scratch.Cast.toNumber(args.PY);
+      const raw = Scratch.Cast.toString(args.VERTICES);
+
+      const parts = raw.split(',').map((v) => parseFloat(v.trim())).filter((v) => !isNaN(v));
+      if (parts.length < 6 || parts.length % 2 !== 0) return false;
+
+      const poly = [];
+      for (let i = 0; i < parts.length; i += 2) {
+        poly.push({ x: parts[i], y: parts[i + 1] });
+      }
+
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    regexMatch(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const pattern = Scratch.Cast.toString(args.PATTERN);
+      try {
+        const re = new RegExp(pattern);
+        return re.test(text);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    regexReplace(args) {
+      const pattern = Scratch.Cast.toString(args.PATTERN);
+      const replace = Scratch.Cast.toString(args.REPLACE);
+      const text = Scratch.Cast.toString(args.TEXT);
+      try {
+        const re = new RegExp(pattern, 'g');
+        return text.replace(re, replace);
+      } catch (e) {
+        return text;
+      }
+    }
+
+    sortListString(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const mode = Scratch.Cast.toString(args.MODE).toLowerCase();
+      const items = text.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+
+      if (mode === 'numeric') {
+        items.sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0));
+      } else if (mode === 'reverse') {
+        items.reverse();
+      } else {
+        items.sort();
+      }
+      return items.join(', ');
+    }
+
+    csvToJson(args) {
+      const csv = Scratch.Cast.toString(args.CSV);
+      const items = csv.split(',').map((s) => s.trim());
+      return JSON.stringify(items);
+    }
+
+    applyCssTransform(args) {
+      const transform = Scratch.Cast.toString(args.TRANSFORM);
+      if (typeof document !== 'undefined') {
+        const canvas = document.querySelector('canvas');
+        if (canvas) canvas.style.transform = transform;
+      }
+    }
+
+    flashScreenFx(args) {
+      const color = Scratch.Cast.toString(args.COLOR);
+      const ms = Math.max(10, Scratch.Cast.toNumber(args.MS));
+      if (typeof document === 'undefined') return;
+
+      const overlay = document.createElement('div');
+      overlay.style.position = 'fixed';
+      overlay.style.top = '0';
+      overlay.style.left = '0';
+      overlay.style.width = '100vw';
+      overlay.style.height = '100vh';
+      overlay.style.backgroundColor = color;
+      overlay.style.zIndex = '999999';
+      overlay.style.pointerEvents = 'none';
+      overlay.style.transition = `opacity ${ms}ms ease-out`;
+      overlay.style.opacity = '0.8';
+
+      document.body.appendChild(overlay);
+
+      setTimeout(() => {
+        overlay.style.opacity = '0';
+        setTimeout(() => {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        }, ms);
+      }, 20);
+    }
+
+    rgbToHsv(args) {
+      const r = Scratch.Cast.toNumber(args.R);
+      const g = Scratch.Cast.toNumber(args.G);
+      const b = Scratch.Cast.toNumber(args.B);
+      const { h, s, v } = this._rgbToHsvObj(r, g, b);
+      return `${h}, ${s}%, ${v}%`;
+    }
+
+    adjustHexLuminance(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const amount = Scratch.Cast.toNumber(args.AMOUNT) / 100;
+      const nr = Math.min(255, Math.max(0, r + 255 * amount));
+      const ng = Math.min(255, Math.max(0, g + 255 * amount));
+      const nb = Math.min(255, Math.max(0, b + 255 * amount));
+      return this._rgbToHexStr(nr, ng, nb);
+    }
+
+    async fetchAudioDuration(args) {
+      const url = Scratch.Cast.toString(args.URL);
+      if (typeof Audio === 'undefined') return 0;
+      return new Promise((resolve) => {
+        const audio = new Audio(url);
+        audio.addEventListener('loadedmetadata', () => {
+          resolve(parseFloat(audio.duration.toFixed(2)) || 0);
+        });
+        audio.addEventListener('error', () => resolve(0));
+      });
+    }
+
+    generateBeepTone(args) {
+      const freq = Scratch.Cast.toNumber(args.FREQ);
+      const ms = Scratch.Cast.toNumber(args.MS);
+      const wave = Scratch.Cast.toString(args.WAVE);
+
+      const ctx = this._getAudioContext();
+      if (!ctx) return;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = ['sine', 'square', 'sawtooth', 'triangle'].includes(wave) ? wave : 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + ms / 1000);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start();
+      osc.stop(ctx.currentTime + ms / 1000);
+    }
+
+    setSpeechVoice(args) {
+      const val = Scratch.Cast.toString(args.VOICE);
+      const match = val.match(/^(\d+):/);
+      if (match) {
+        this.selectedVoiceIndex = Math.max(0, parseInt(match[1], 10) - 1);
+      } else {
+        this.selectedVoiceIndex = 0;
+      }
+    }
+
+    textToSpeechWeb(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const pitch = Scratch.Cast.toNumber(args.PITCH);
+      const rate = Scratch.Cast.toNumber(args.RATE);
+
+      if (typeof speechSynthesis !== 'undefined') {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.pitch = pitch;
+        utterance.rate = rate;
+
+        const voices = speechSynthesis.getVoices();
+        if (voices && voices[this.selectedVoiceIndex]) {
+          utterance.voice = voices[this.selectedVoiceIndex];
+        }
+
+        speechSynthesis.speak(utterance);
+      }
+    }
+
+    getNetworkType() {
+      if (typeof navigator !== 'undefined' && navigator.connection) {
+        return navigator.connection.effectiveType || navigator.connection.type || 'unknown';
+      }
+      return 'unknown';
+    }
+
+    isPWAInstalled() {
+      if (typeof window === 'undefined') return false;
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    copyCanvasToClipboard() {
+      if (typeof document === 'undefined') return;
+      const canvas = document.querySelector('canvas');
+      if (canvas && navigator.clipboard && window.ClipboardItem) {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const item = new ClipboardItem({ 'image/png': blob });
+            navigator.clipboard.write([item]).catch(() => {});
+          }
+        });
+      }
+    }
+
+    readFromLocalStorageKey(args) {
+      const key = Scratch.Cast.toString(args.KEY);
+      const fallback = Scratch.Cast.toString(args.DEFAULT_VAL);
+      if (typeof localStorage !== 'undefined') {
+        const item = localStorage.getItem(key);
+        return item !== null ? item : fallback;
+      }
+      return fallback;
+    }
+
+    async fetchJsonFromUrl(args) {
+      const key = Scratch.Cast.toString(args.KEY);
+      const url = Scratch.Cast.toString(args.URL);
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        return json && json[key] !== undefined ? String(json[key]) : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    roundToDecimal(args) {
+      const num = Scratch.Cast.toNumber(args.NUM);
+      const places = Math.max(0, Math.floor(Scratch.Cast.toNumber(args.PLACES)));
+      return Number(Math.round(Number(num + 'e' + places)) + 'e-' + places);
+    }
+
+    isPowerOfTwo(args) {
+      const num = Math.floor(Scratch.Cast.toNumber(args.NUM));
+      return num > 0 && (num & (num - 1)) === 0;
+    }
+
+    gcdOfNumbers(args) {
+      let a = Math.abs(Math.floor(Scratch.Cast.toNumber(args.A)));
+      let b = Math.abs(Math.floor(Scratch.Cast.toNumber(args.B)));
+      while (b) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    lcmOfNumbers(args) {
+      const a = Math.abs(Math.floor(Scratch.Cast.toNumber(args.A)));
+      const b = Math.abs(Math.floor(Scratch.Cast.toNumber(args.B)));
+      if (a === 0 || b === 0) return 0;
+      const gcd = (x, y) => {
+        while (y) {
+          const t = y;
+          y = x % y;
+          x = t;
+        }
+        return x;
+      };
+      return (a * b) / gcd(a, b);
+    }
+
+    slugifyString(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    countWords(args) {
+      const text = Scratch.Cast.toString(args.TEXT).trim();
+      if (!text) return 0;
+      return text.split(/\s+/).length;
+    }
+
+    truncateWithEllipsis(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const len = Math.max(0, Scratch.Cast.toNumber(args.LEN));
+      if (text.length <= len) return text;
+      return text.slice(0, len) + '...';
+    }
+
+    getMouseAngle(util) {
+      if (typeof Scratch === 'undefined' || !Scratch.vm) return 0;
+      const mouse = Scratch.vm.runtime.ioDevices.mouse;
+      const mx = mouse.getScratchX();
+      const my = mouse.getScratchY();
+      const angle = (Math.atan2(mx, my) * 180) / Math.PI;
+      return Math.round(angle);
+    }
+
+    isMouseInRect(args) {
+      if (typeof Scratch === 'undefined' || !Scratch.vm) return false;
+      const mouse = Scratch.vm.runtime.ioDevices.mouse;
+      const mx = mouse.getScratchX();
+      const my = mouse.getScratchY();
+
+      const x1 = Math.min(Scratch.Cast.toNumber(args.X1), Scratch.Cast.toNumber(args.X2));
+      const x2 = Math.max(Scratch.Cast.toNumber(args.X1), Scratch.Cast.toNumber(args.X2));
+      const y1 = Math.min(Scratch.Cast.toNumber(args.Y1), Scratch.Cast.toNumber(args.Y2));
+      const y2 = Math.max(Scratch.Cast.toNumber(args.Y1), Scratch.Cast.toNumber(args.Y2));
+
+      return mx >= x1 && mx <= x2 && my >= y1 && my <= y2;
+    }
+
+    setCanvasFilter(args) {
+      const filter = Scratch.Cast.toString(args.FILTER);
+      if (typeof document !== 'undefined') {
+        const canvas = document.querySelector('canvas');
+        if (canvas) canvas.style.filter = filter;
+      }
+    }
+
+    clearCanvasFilter() {
+      if (typeof document !== 'undefined') {
+        const canvas = document.querySelector('canvas');
+        if (canvas) {
+          canvas.style.filter = 'none';
+          canvas.style.transform = 'none';
+        }
+      }
+    }
+
+    mixColorsRgb(args) {
+      return this.blendHexColors(args);
+    }
+
+    getDominantColorName(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const { h, s, v } = this._rgbToHsvObj(r, g, b);
+
+      if (v < 15) return 'Black';
+      if (v > 85 && s < 10) return 'White';
+      if (s < 15) return 'Gray';
+
+      if (h < 15 || h >= 345) return 'Red';
+      if (h < 45) return 'Orange';
+      if (h < 70) return 'Yellow';
+      if (h < 165) return 'Green';
+      if (h < 260) return 'Blue';
+      if (h < 315) return 'Purple';
+      return 'Pink';
+    }
+
+    getDaysBetweenDates(args) {
+      const d1 = new Date(Scratch.Cast.toString(args.DATE1));
+      const d2 = new Date(Scratch.Cast.toString(args.DATE2));
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return 0;
+      const diffTime = Math.abs(d2 - d1);
+      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+    isDeviceOnline() {
+      return typeof navigator !== 'undefined' ? navigator.onLine : true;
+    }
+
+    getOperatingSystem() {
+      if (typeof navigator === 'undefined') return 'unknown';
+      const userAgent = navigator.userAgent || '';
+      if (userAgent.includes('Win')) return 'Windows';
+      if (userAgent.includes('Mac')) return 'macOS';
+      if (userAgent.includes('Linux')) return 'Linux';
+      if (userAgent.includes('Android')) return 'Android';
+      if (userAgent.includes('iPhone') || userAgent.includes('iPad')) return 'iOS';
+      return 'unknown';
+    }
+
+    getLocalStorage(args) {
+      const key = Scratch.Cast.toString(args.KEY);
+      if (typeof localStorage !== 'undefined') {
+        return localStorage.getItem(key) || '';
+      }
+      return '';
+    }
+
+    setLocalStorage(args) {
+      const key = Scratch.Cast.toString(args.KEY);
+      const val = Scratch.Cast.toString(args.VALUE);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, val);
+      }
+    }
+
+    encodeURIBlock(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      return encodeURIComponent(text);
+    }
+
+    factorial(args) {
+      const num = Math.floor(Scratch.Cast.toNumber(args.NUM));
+      if (num < 0) return 0;
+      let res = 1;
+      for (let i = 2; i <= num; i++) res *= i;
+      return res;
+    }
+
+    degreesToRadians(args) {
+      const deg = Scratch.Cast.toNumber(args.DEG);
+      return (deg * Math.PI) / 180;
+    }
+
+    radiansToDegrees(args) {
+      const rad = Scratch.Cast.toNumber(args.RAD);
+      return (rad * 180) / Math.PI;
+    }
+
+    randomFloat(args) {
+      const min = Scratch.Cast.toNumber(args.MIN);
+      const max = Scratch.Cast.toNumber(args.MAX);
+      return Math.random() * (max - min) + min;
+    }
+
+    repeatString(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const times = Math.max(0, Math.floor(Scratch.Cast.toNumber(args.TIMES)));
+      return text.repeat(times);
+    }
+
+    isPalindrome(args) {
+      const text = Scratch.Cast.toString(args.TEXT).toLowerCase().replace(/[^a-z0-9]/g, '');
+      const rev = Array.from(text).reverse().join('');
+      return text.length > 0 && text === rev;
+    }
+
+    padString(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const side = Scratch.Cast.toString(args.SIDE).toLowerCase();
+      const len = Math.max(0, Scratch.Cast.toNumber(args.LEN));
+      const char = Scratch.Cast.toString(args.CHAR) || ' ';
+      return side === 'end' ? text.padEnd(len, char) : text.padStart(len, char);
+    }
+
+    getCurrentTimestamp() {
+      return Date.now();
+    }
+
+    getDaysInMonth(args) {
+      const month = Scratch.Cast.toNumber(args.MONTH);
+      const year = Scratch.Cast.toNumber(args.YEAR);
+      return new Date(year, month, 0).getDate();
+    }
+
+    getTimezoneOffset() {
+      return new Date().getTimezoneOffset();
+    }
+
+    isLeapYear(args) {
+      const year = Scratch.Cast.toNumber(args.YEAR);
+      return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    }
+
+    getFormattedDate() {
+      return new Date().toLocaleDateString();
+    }
+
+    calculateAge(args) {
+      const y = Scratch.Cast.toNumber(args.YEAR);
+      const m = Scratch.Cast.toNumber(args.MONTH) - 1;
+      const d = Scratch.Cast.toNumber(args.DAY);
+
+      const today = new Date();
+      const birth = new Date(y, m, d);
+      let age = today.getFullYear() - birth.getFullYear();
+      const monthDiff = today.getMonth() - birth.getMonth();
+
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+        age--;
+      }
+      return age < 0 ? 0 : age;
+    }
+
+    hexToRgb(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      return `${r}, ${g}, ${b}`;
+    }
+
+    rgbToHex(args) {
+      const r = Scratch.Cast.toNumber(args.R);
+      const g = Scratch.Cast.toNumber(args.G);
+      const b = Scratch.Cast.toNumber(args.B);
+      return this._rgbToHexStr(r, g, b);
+    }
+
+    invertHexColor(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      return this._rgbToHexStr(255 - r, 255 - g, 255 - b);
+    }
+
+    blendHexColors(args) {
+      const [r1, g1, b1] = this._parseHex(args.HEX1);
+      const [r2, g2, b2] = this._parseHex(args.HEX2);
+      const factor = Math.min(100, Math.max(0, Scratch.Cast.toNumber(args.FACTOR || args.RATIO))) / 100;
+
+      const r = r1 + (r2 - r1) * factor;
+      const g = g1 + (g2 - g1) * factor;
+      const b = b1 + (b2 - b1) * factor;
+
+      return this._rgbToHexStr(r, g, b);
+    }
+
+    getRandomHexColor() {
+      const r = Math.floor(Math.random() * 256);
+      const g = Math.floor(Math.random() * 256);
+      const b = Math.floor(Math.random() * 256);
+      return this._rgbToHexStr(r, g, b);
+    }
+
+    getColorLuminance(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const lum = this._getRelativeLuminance(r, g, b);
+      return Math.round(lum * 100);
+    }
+
+    isColorDark(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const lum = this._getRelativeLuminance(r, g, b);
+      return lum < 0.5;
+    }
+
+    hsvToRgb(args) {
+      const h = Scratch.Cast.toNumber(args.H);
+      const s = Scratch.Cast.toNumber(args.S);
+      const v = Scratch.Cast.toNumber(args.V);
+      const [r, g, b] = this._hsvToRgbObj(h, s, v);
+      return this._rgbToHexStr(r, g, b);
+    }
+
+    setCanvasBackgroundColor(args) {
+      const hex = Scratch.Cast.toString(args.HEX);
+      if (typeof document !== 'undefined') {
+        const stage = document.querySelector('canvas');
+        if (stage) {
+          stage.style.backgroundColor = hex;
+        }
+      }
+    }
+
+    extractRgbComponent(args) {
+      const channel = Scratch.Cast.toString(args.CHANNEL).toLowerCase();
+      const colorStr = Scratch.Cast.toString(args.COLOR);
+
+      let r = 0, g = 0, b = 0;
+      if (colorStr.includes(',')) {
+        const parts = colorStr.split(',').map((p) => parseInt(p.trim()) || 0);
+        r = parts[0] || 0;
+        g = parts[1] || 0;
+        b = parts[2] || 0;
+      } else {
+        [r, g, b] = this._parseHex(colorStr);
+      }
+
+      if (channel === 'green') return g;
+      if (channel === 'blue') return b;
+      return r;
+    }
+
+    adjustHexBrightness(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const amount = Scratch.Cast.toNumber(args.AMOUNT);
+      const hsv = this._rgbToHsvObj(r, g, b);
+      hsv.v = Math.min(100, Math.max(0, hsv.v + amount));
+      const [nr, ng, nb] = this._hsvToRgbObj(hsv.h, hsv.s, hsv.v);
+      return this._rgbToHexStr(nr, ng, nb);
+    }
+
+    adjustHexSaturation(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const amount = Scratch.Cast.toNumber(args.AMOUNT);
+      const hsv = this._rgbToHsvObj(r, g, b);
+      hsv.s = Math.min(100, Math.max(0, hsv.s + amount));
+      const [nr, ng, nb] = this._hsvToRgbObj(hsv.h, hsv.s, hsv.v);
+      return this._rgbToHexStr(nr, ng, nb);
+    }
+
+    getComplementaryColor(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const hsv = this._rgbToHsvObj(r, g, b);
+      hsv.h = (hsv.h + 180) % 360;
+      const [nr, ng, nb] = this._hsvToRgbObj(hsv.h, hsv.s, hsv.v);
+      return this._rgbToHexStr(nr, ng, nb);
+    }
+
+    hexToHsv(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const { h, s, v } = this._rgbToHsvObj(r, g, b);
+      return `${h}, ${s}%, ${v}%`;
+    }
+
+    getContrastRatio(args) {
+      const [r1, g1, b1] = this._parseHex(args.HEX1);
+      const [r2, g2, b2] = this._parseHex(args.HEX2);
+      const l1 = this._getRelativeLuminance(r1, g1, b1);
+      const l2 = this._getRelativeLuminance(r2, g2, b2);
+      const brighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      return parseFloat(((brighter + 0.05) / (darker + 0.05)).toFixed(2));
+    }
+
+    toGrayscale(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+      return this._rgbToHexStr(gray, gray, gray);
+    }
+
+    generatePalette(args) {
+      const scheme = Scratch.Cast.toString(args.SCHEME).toLowerCase();
+      const [r, g, b] = this._parseHex(args.HEX);
+      const hsv = this._rgbToHsvObj(r, g, b);
+
+      let angles = [];
+      if (scheme === 'triadic') {
+        angles = [0, 120, 240];
+      } else if (scheme === 'monochromatic') {
+        const v1 = Math.max(0, hsv.v - 30);
+        const v2 = Math.min(100, hsv.v + 30);
+        const c1 = this._rgbToHexStr(...this._hsvToRgbObj(hsv.h, hsv.s, v1));
+        const c2 = this._rgbToHexStr(...this._hsvToRgbObj(hsv.h, hsv.s, hsv.v));
+        const c3 = this._rgbToHexStr(...this._hsvToRgbObj(hsv.h, hsv.s, v2));
+        return `${c1}, ${c2}, ${c3}`;
+      } else {
+        angles = [(hsv.h - 30 + 360) % 360, hsv.h, (hsv.h + 30) % 360];
+      }
+
+      return angles
+        .map((a) => this._rgbToHexStr(...this._hsvToRgbObj(a, hsv.s, hsv.v)))
+        .join(', ');
+    }
+
+    extractHsvComponent(args) {
+      const channel = Scratch.Cast.toString(args.CHANNEL).toLowerCase();
+      const [r, g, b] = this._parseHex(args.HEX);
+      const hsv = this._rgbToHsvObj(r, g, b);
+
+      if (channel === 'saturation') return hsv.s;
+      if (channel === 'value') return hsv.v;
+      return hsv.h;
+    }
+
+    isHighContrast(args) {
+      const ratio = this.getContrastRatio(args);
+      return ratio >= 4.5;
+    }
+
+    hexToDecimalColor(args) {
+      const [r, g, b] = this._parseHex(args.HEX);
+      return (r << 16) + (g << 8) + b;
+    }
+
+    getValueFromJSON(args) {
+      const key = Scratch.Cast.toString(args.KEY);
+      const jsonStr = Scratch.Cast.toString(args.JSON_STRING);
+      try {
+        const obj = JSON.parse(jsonStr);
+        if (obj && Object.prototype.hasOwnProperty.call(obj, key)) {
+          const val = obj[key];
+          return typeof val === 'object' ? JSON.stringify(val) : String(val);
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    isValidJSON(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      try {
+        JSON.parse(text);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    replaceAllInText(args) {
+      const search = Scratch.Cast.toString(args.SEARCH);
+      const replace = Scratch.Cast.toString(args.REPLACE);
+      const text = Scratch.Cast.toString(args.TEXT);
+      if (!search) return text;
+      return text.replaceAll(search, replace);
+    }
+
+    trimWhitespace(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      return text.trim();
+    }
+
+    getScreenResolution(args) {
+      const dim = Scratch.Cast.toString(args.DIMENSION).toLowerCase();
+      if (typeof window === 'undefined' || !window.screen) return 0;
+      return dim === 'height' ? window.screen.height : window.screen.width;
+    }
+
+    isDarkMode() {
+      if (typeof window === 'undefined' || !window.matchMedia) return false;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    stopAllAudioElements() {
+      if (typeof document === 'undefined') return;
+      const audioElements = document.querySelectorAll('audio, video');
+      audioElements.forEach((elem) => {
+        elem.pause();
+        elem.currentTime = 0;
+      });
+    }
+
+    async getHttpStatus(args) {
+      const url = Scratch.Cast.toString(args.URL);
+      try {
+        const res = await fetch(url);
+        return res.status;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    isTouchScreen() {
+      if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+      return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    }
+
+    getBrowserLanguage() {
+      if (typeof navigator === 'undefined') return 'en-US';
+      return navigator.language || navigator.userLanguage || 'en-US';
+    }
+
+    generateUUID() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    }
+
+    encodeBase64(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      try {
+        return btoa(unescape(encodeURIComponent(text)));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    decodeBase64(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      try {
+        return decodeURIComponent(escape(atob(text)));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    isPrime(args) {
+      const num = Math.floor(Scratch.Cast.toNumber(args.NUM));
+      if (num <= 1) return false;
+      if (num <= 3) return true;
+      if (num % 2 === 0 || num % 3 === 0) return false;
+      for (let i = 5; i * i <= num; i += 6) {
+        if (num % i === 0 || num % (i + 2) === 0) return false;
+      }
+      return true;
+    }
+
+    capitalizeWords(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      return text.replace(/\b\w/g, (char) => char.toUpperCase());
+    }
+
+    countOccurrences(args) {
+      const sub = Scratch.Cast.toString(args.SUB);
+      const text = Scratch.Cast.toString(args.TEXT);
+      if (!sub) return 0;
+      return text.split(sub).length - 1;
+    }
+
+    getTimeSinceLoad() {
+      return parseFloat(((performance.now() - this.startTime) / 1000).toFixed(2));
+    }
+
+    isMouseMoving() {
+      return this.isMouseMovingFlag;
+    }
+
+    getAspectRatio() {
+      if (typeof window === 'undefined') return 1.33;
+      return parseFloat((window.innerWidth / window.innerHeight).toFixed(2));
+    }
+
+    getCurrentEmulator() {
+      if (typeof window === 'undefined' || !window.location) return 'unknown';
+
+      const url = window.location.href.toLowerCase();
+
+      if (url.includes('penguinmod')) return 'PenguinMod';
+      if (url.includes('snailide') || url.includes('snail-ide')) return 'SnailIDE';
+      if (url.includes('turbowarp')) return 'TurboWarp';
+      if (url.includes('scratch.mit.edu')) return 'Scratch';
+
+      if (window.PenguinMod || (Scratch.vm && Scratch.vm.runtime && Scratch.vm.runtime.isPenguinMod)) {
+        return 'PenguinMod';
+      }
+      if (window.SnailIDE || (Scratch.vm && Scratch.vm.runtime && Scratch.vm.runtime.isSnailIDE)) {
+        return 'SnailIDE';
+      }
+      if (window.TurboWarp || (typeof Scratch !== 'undefined' && Scratch.extensions && Scratch.extensions.unsandboxed)) {
+        return 'TurboWarp';
+      }
+
+      return 'Scratch';
+    }
+
+    setFullscreen(args) {
+      const enable = Scratch.Cast.toBoolean(args.STATE);
+      if (typeof document === 'undefined') return;
+
+      if (enable) {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) {
+          elem.requestFullscreen().catch(() => {});
+        } else if (elem.webkitRequestFullscreen) {
+          elem.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    playSoundAtMidiNote(args, util) {
+      const soundName = Scratch.Cast.toString(args.SOUND);
+      const note = Scratch.Cast.toNumber(args.NOTE);
+      const pitchEffect = (note - 60) * 10;
+
+      if (util.target && util.target.effects) {
+        util.target.setEffect('pitch', pitchEffect);
+      }
+      if (util.target && typeof util.target.startSound === 'function') {
+        util.target.startSound(soundName);
+      }
+    }
+
+    removeFromString(args) {
+      const sub = Scratch.Cast.toString(args.SUB);
+      const text = Scratch.Cast.toString(args.TEXT);
+      if (!sub) return text;
+      return text.replaceAll(sub, '');
+    }
+
+    reverseString(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      return Array.from(text).reverse().join('');
+    }
+
+    checkNumberProperty(args) {
+      const num = Scratch.Cast.toNumber(args.NUM);
+      const prop = Scratch.Cast.toString(args.PROPERTY).toLowerCase();
+
+      const isEven = num % 2 === 0;
+      const isOdd = num % 2 !== 0;
+      const isPositive = num > 0;
+      const isNegative = num < 0;
+
+      switch (prop) {
+        case 'even': return isEven;
+        case 'odd': return isOdd;
+        case 'positive': return isPositive;
+        case 'negative': return isNegative;
+        case 'positive & even': return isPositive && isEven;
+        case 'positive & odd': return isPositive && isOdd;
+        case 'negative & even': return isNegative && isEven;
+        case 'negative & odd': return isNegative && isOdd;
+        default: return false;
+      }
+    }
+
+    getFPS() {
+      return this.fps;
+    }
+
+    getRealTime24() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      return `${hours}:${minutes}:${seconds}`;
+    }
+
+    getRealTime12() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12;
+      return `${hours}:${minutes}:${seconds} ${ampm}`;
+    }
+
+    getMouseSpeed() {
+      return this.mouseSpeed;
+    }
+
+    isAdvancedKeyPressed(args) {
+      const key = Scratch.Cast.toString(args.KEY).toLowerCase();
+      return this.pressedKeys.has(key);
+    }
+
+    setCursorStyle(args) {
+      const style = Scratch.Cast.toString(args.STYLE);
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = style;
+      }
+    }
+
+    getStageWidth() {
+      return (Scratch.vm && Scratch.vm.runtime && Scratch.vm.runtime.stageWidth) || 480;
+    }
+
+    getStageHeight() {
+      return (Scratch.vm && Scratch.vm.runtime && Scratch.vm.runtime.stageHeight) || 360;
+    }
+
+    isSpriteOffScreen(args, util) {
+      if (!util || !util.target) return false;
+      const bounds = util.target.getBounds();
+      const stageW = this.getStageWidth() / 2;
+      const stageH = this.getStageHeight() / 2;
+
+      return (
+        bounds.right < -stageW ||
+        bounds.left > stageW ||
+        bounds.top < -stageH ||
+        bounds.bottom > stageH
+      );
+    }
+
+    pointTowardsMouseSmoothed(args, util) {
+      if (!util || !util.target) return;
+      const factor = Math.min(Math.max(Scratch.Cast.toNumber(args.FACTOR) / 100, 0), 1);
+      const mouse = Scratch.vm.runtime.ioDevices.mouse;
+      const dx = mouse.getScratchX() - util.target.x;
+      const dy = mouse.getScratchY() - util.target.y;
+
+      let targetAngle = (Math.atan2(dx, dy) * 180) / Math.PI;
+      let currentAngle = util.target.direction;
+
+      let diff = targetAngle - currentAngle;
+      while (diff < -180) diff += 360;
+      while (diff > 180) diff -= 360;
+
+      util.target.setDirection(currentAngle + diff * factor);
+    }
+
+    mapRange(args) {
+      const num = Scratch.Cast.toNumber(args.NUM);
+      const min1 = Scratch.Cast.toNumber(args.MIN1);
+      const max1 = Scratch.Cast.toNumber(args.MAX1);
+      const min2 = Scratch.Cast.toNumber(args.MIN2);
+      const max2 = Scratch.Cast.toNumber(args.MAX2);
+
+      if (max1 - min1 === 0) return min2;
+      return min2 + ((num - min1) * (max2 - min2)) / (max1 - min1);
+    }
+
+    pickRandomItem(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const items = text.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+      if (items.length === 0) return '';
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    formatCurrency(args) {
+      const num = Scratch.Cast.toNumber(args.NUM);
+      const symbol = Scratch.Cast.toString(args.SYMBOL);
+      const formatted = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return `${symbol}${formatted}`;
+    }
+
+    getHexColorAt(args) {
+      const x = Scratch.Cast.toNumber(args.X);
+      const y = Scratch.Cast.toNumber(args.Y);
+
+      try {
+        const renderer = Scratch.vm && Scratch.vm.runtime && Scratch.vm.runtime.renderer;
+        if (renderer && renderer._gl) {
+          const gl = renderer._gl;
+          const stageW = this.getStageWidth();
+          const stageH = this.getStageHeight();
+
+          const canvasX = Math.round(x + stageW / 2);
+          const canvasY = Math.round(stageH / 2 - y);
+
+          const pixels = new Uint8Array(4);
+          gl.readPixels(canvasX, canvasY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+          const r = pixels[0].toString(16).padStart(2, '0');
+          const g = pixels[1].toString(16).padStart(2, '0');
+          const b = pixels[2].toString(16).padStart(2, '0');
+
+          return `#${r}${g}${b}`.toUpperCase();
+        }
+      } catch (e) {}
+      return '#000000';
+    }
+
+    rgbToColor(args) {
+      const r = Math.min(Math.max(Scratch.Cast.toNumber(args.R), 0), 255);
+      const g = Math.min(Math.max(Scratch.Cast.toNumber(args.G), 0), 255);
+      const b = Math.min(Math.max(Scratch.Cast.toNumber(args.B), 0), 255);
+      return (r << 16) + (g << 8) + b;
+    }
+
+    copyToClipboard(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    }
+
+    async getClipboardText() {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try {
+          return await navigator.clipboard.readText();
+        } catch (e) {
+          return '';
+        }
+      }
+      return '';
+    }
+
+    openUrl(args) {
+      const url = Scratch.Cast.toString(args.URL);
+      if (typeof window !== 'undefined') {
+        window.open(url, '_blank');
+      }
+    }
+
+    async httpGetRequest(args) {
+      const url = Scratch.Cast.toString(args.URL);
+      try {
+        const res = await fetch(url);
+        return await res.text();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    getDistanceBetween(args) {
+      const x1 = Scratch.Cast.toNumber(args.X1);
+      const y1 = Scratch.Cast.toNumber(args.Y1);
+      const x2 = Scratch.Cast.toNumber(args.X2);
+      const y2 = Scratch.Cast.toNumber(args.Y2);
+      return Math.hypot(x2 - x1, y2 - y1);
+    }
+
+    clampNumber(args) {
+      const num = Scratch.Cast.toNumber(args.NUM);
+      const min = Scratch.Cast.toNumber(args.MIN);
+      const max = Scratch.Cast.toNumber(args.MAX);
+      return Math.min(Math.max(num, min), max);
+    }
+
+    lerpNumber(args) {
+      const a = Scratch.Cast.toNumber(args.A);
+      const b = Scratch.Cast.toNumber(args.B);
+      const factor = Scratch.Cast.toNumber(args.FACTOR);
+      return a + (b - a) * factor;
+    }
+
+    isBrowserFocused() {
+      return typeof document !== 'undefined' ? document.hasFocus() : true;
+    }
+
+    vibrateDevice(args) {
+      const ms = Scratch.Cast.toNumber(args.MS);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    }
+
+    downloadTextFile(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
+      const filename = Scratch.Cast.toString(args.FILENAME) || 'download.txt';
+      if (typeof document === 'undefined') return;
+
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  Scratch.extensions.register(new AwesomeToolzPack1());
+})(Scratch);
