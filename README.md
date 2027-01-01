@@ -2,7 +2,9 @@
 # doodlecloud.xyz
 Hey! Welcome to the doodlecloud.xyz respository! This is my hub for sharing art, games, and even more using github pages!
 Scan this to go to the site:
-![qr](https://doodlecloud.xyz/readmeimages/qrcode.png)
+<p align="center">
+  <img src="/readmeimages/qrcode.png)" alt="Alt text" width="400">
+</p>
 Or visit:
 https://doodlecloud.xyz
 # who i am
