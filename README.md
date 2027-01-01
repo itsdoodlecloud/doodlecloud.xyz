@@ -1,5 +1,10 @@
+![Logo](https://doodlecloud.xyz/readmeimages/qrcode_doodlecloud.xyz (1).png)
 # doodlecloud.xyz
 Hey! Welcome to the doodlecloud.xyz respository! This is my hub for sharing art, games, and even more using github pages!
+Scan this to go to the site:
+![qr](https://doodlecloud.xyz/assets/logos/githubpfp.png)
+Or visit:
+https://doodlecloud.xyz
 # who i am
 i'm just a dude who makes web content and codes. 
 that's it (lol)
