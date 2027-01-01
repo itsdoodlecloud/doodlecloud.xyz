@@ -7,6 +7,7 @@ Scan this to go to the site:
 </p>
 Or visit:
 https://doodlecloud.xyz
+
 # who i am
 i'm just a dude who makes web content and codes. 
 that's it (lol)
