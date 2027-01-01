@@ -47,6 +47,18 @@ body{
   background-color: rgb(213, 255, 255);
   border-radius: 60px;
 }
+.hover-zoom {
+      /* Uses the browser's default body text size */
+      font-size: 1rem; 
+      /* Required so transform works on inline text like <span> or <a> */
+      display: inline-block; 
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .hover-zoom:hover {
+      /* Increases size by 25% (1.25x) */
+      transform: scale(1.25); 
+    }
   </style>
 
   
@@ -71,7 +83,7 @@ body{
   <img src="/assets/logos/Drawing (1) (1).png" alt="logo">
   <img src="/assets/logotext.png">
   <p>doodlecloud.xyz------it's a site</p>
-  <nav>
+  <nav style="background-color: #4169E1; padding: 1rem";>
     <a href="/">Home</a>
     <a href="/games">Games</a>
     <a href="/art">Art</a>
