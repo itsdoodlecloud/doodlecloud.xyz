@@ -24,6 +24,19 @@ body{
   background-color: (213, 255, 255);
   border-radius: 60px;
 }
+ .hover-zoom {
+      /* Uses the browser's default body text size */
+      font-size: 1rem; 
+      /* Required so transform works on inline text like <span> or <a> */
+      display: inline-block; 
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .hover-zoom:hover {
+      /* Increases size by 25% (1.25x) */
+      transform: scale(1.25); 
+    }
+    
   </style>
 
   
@@ -49,20 +62,20 @@ body{
   <img src="/assets/logos/Drawing (1) (1).png" alt="logo">
   <img src="/assets/logotext.png">
   <p>doodlecloud.xyz------it's a site</p>
-  <nav>
-    <a href="/">Home</a>
-    <a href="/games">Games</a>
-    <a href="/art">Art</a>
-    <a href="/github">Github</a>
-    <a href="/buttons">Buttons</a>
-    <a href="/comics/j&g/mainpage.html">J&G Webcomic</a>
+  <nav style="background-color: #4169E1; padding: 1rem";>
+    <a class="hover-zoom" href="/">Home</a>
+    <a class="hover-zoom" href="/games">Games</a>
+    <a class="hover-zoom" href="/art">Art</a>
+    <a class="hover-zoom" href="/github">Github</a>
+    <a class="hover-zoom" href="/buttons">Buttons</a>
+    <a class="hover-zoom" href="/comics/j&g/mainpage.html">J&G Webcomic</a>
   </nav>
   <p>made by a dude</p>
   </div>
 <div id="content">
 <p>my art:</p>
-<a href="/comics/j&g/mainpage">J&G Webcomic</a>
-<a href="/assets/comicarts/renders/peek_cb.png">Catboxy Sneak Peek Render</a>
+<a class="hover-zoom" href="/comics/j&g/mainpage">J&G Webcomic</a>
+<a class="hover-zoom" href="/assets/comicarts/renders/peek_cb.png">Catboxy Sneak Peek Render</a>
 </div>
 <div id="copyrigh">
     <img src="/assets/logos/githubpfp.png" alt="favicon">
