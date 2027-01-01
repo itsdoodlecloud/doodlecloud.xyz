@@ -55,6 +55,18 @@ body{
   size-adjust: 60px;
   cursor: pointer;
 }
+.hover-zoom {
+      /* Uses the browser's default body text size */
+      font-size: 1rem; 
+      /* Required so transform works on inline text like <span> or <a> */
+      display: inline-block; 
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .hover-zoom:hover {
+      /* Increases size by 25% (1.25x) */
+      transform: scale(1.25); 
+    }
 
   </style>
 
@@ -80,12 +92,12 @@ body{
   <img src="/assets/logos/Drawing (1) (1).png">
   <p>doodlecloud.xyz------it's a site</p>
   <nav style="background-color: #4169E1; padding: 1rem;">
-    <a href="/">Home</a>
-    <a href="/games.html">Games</a>
-    <a href="/art.html">Art</a>
-    <a href="/github">Github</a>
-    <a href="/buttons">Buttons</a>
-    <a href="/comics/j&g/mainpage.html">J&G Webcomic</a>
+    <a class="hover-zoom" href="/">Home</a>
+    <a class="hover-zoom" href="/games.html">Games</a>
+    <a class="hover-zoom" href="/art.html">Art</a>
+    <a class="hover-zoom" href="/github">Github</a>
+    <a class="hover-zoom" href="/buttons">Buttons</a>
+    <a class="hover-zoom" href="/comics/j&g/mainpage.html">J&G Webcomic</a>
   </nav>
   <p>made by a dude</p>
   </div>
@@ -93,10 +105,10 @@ body{
     <p>welcome to my site</p>
     <p>this is where i put useless web junk</p>
     <p>what's featured:</p>
-    <a href="/comics/j&g/mainpage" id="game1">The J&G Webcomic</a>
+    <a class="hover-zoom" href="/comics/j&g/mainpage" id="game1">The J&G Webcomic</a>
     <p>new games:</p>
-    <a id="game1" href="/scratchembeds/1449976354">fun clicker remake</a>
-    <a id="game1" href="/scratchembeds/1451749438">Music Maker v0.0.1 BETA</a>
+    <a class="hover-zoom" id="game1" href="/scratchembeds/1449976354">fun clicker remake</a>
+    <a class="hover-zoom" id="game1" href="/scratchembeds/1451749438">Music Maker v0.0.1 BETA</a>
     
   </div>
   <div id="copyrigh">
