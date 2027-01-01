@@ -2,7 +2,7 @@
 # doodlecloud.xyz
 Hey! Welcome to the doodlecloud.xyz respository! This is my hub for sharing art, games, and even more using github pages!
 Scan this to go to the site:
-![Logo](https://doodlecloud.xyz/readmeimages/githubpfp.png)
+![Logo](https://doodlecloud.xyz/assets/logos/githubpfp.png)
 Or visit:
 https://doodlecloud.xyz
 # who i am
