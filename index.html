@@ -56,36 +56,6 @@ body{
   cursor: pointer;
 }
 
-.nav-trigger-zone {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 30px; 
-  z-index: 1000;
-}
-
-
-.navbar {
-  background-color: rgb(65, 105, 225);
-  padding: 15px 30px;
-  display: flex;
-  gap: 20px;
-  transform: translateY(-100%); 
-  transition: transform 0.3s ease-in-out;
-}
-
-.navbar a {
-  color: rgb(65, 105, 225);
-  text-decoration: none;
-  font-family: sans-serif;
-}
-
-.nav-trigger-zone:hover .navbar,
-.navbar:focus-within {
-  transform: translateY(0);
-}
-
   </style>
 
   
@@ -109,8 +79,7 @@ body{
   <div id="header">
   <img src="/assets/logos/Drawing (1) (1).png">
   <p>doodlecloud.xyz------it's a site</p>
-  <div class="nav-trigger-zone">
-  <nav class="navbar">
+  <nav>
     <a href="/">Home</a>
     <a href="/games.html">Games</a>
     <a href="/art.html">Art</a>
@@ -118,7 +87,6 @@ body{
     <a href="/buttons">Buttons</a>
     <a href="/comics/j&g/mainpage.html">J&G Webcomic</a>
   </nav>
-</div>
   <p>made by a dude</p>
   </div>
   <div id="content">
